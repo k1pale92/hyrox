@@ -878,7 +878,7 @@ function testMeta(k){ for(var i=0;i<TESTS.length;i++) if(TESTS[i].k===k) return 
 function parseT(s){ s=String(s||'').trim(); if(!s) return null;
   if(/^\d{3,6}$/.test(s)){ var d6=s.padStart(6,'0'), hh=+d6.slice(0,2), mm=+d6.slice(2,4), ss=+d6.slice(4); if(mm>59||ss>59) return null; var tt=hh*3600+mm*60+ss; return tt>0?tt:null; }
   var p=s.split(':'); var t=0; for(var i=0;i<p.length;i++){ var x=Number(p[i]); if(!isFinite(x)||x<0) return null; t=t*60+x; } return t>0?Math.round(t):null; }
-function fmtT(t){ if(t==null) return '—'; t=Math.round(t); var h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0'); }
+function fmtT(t){ if(t==null||!isFinite(t)) return '—'; t=Math.round(t); var h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0'); }
 function fmtD(t){ t=Math.round(t); return (t>0?'+':t<0?'−':'±')+fmtT(Math.abs(t)); }
 function best(k){ var b=null; store.tests.forEach(function(e){ if(e.k===k && (b===null||e.s<b.s)) b=e; }); return b; }
 function latest(k){ var b=null; store.tests.forEach(function(e){ if(e.k===k && (b===null||e.d>b.d)) b=e; }); return b; }
@@ -923,6 +923,9 @@ function dietFor(type,n){
 var LSK='hyrox-incheon-2027-v1';
 var APP_INFO={ver:'2026.12.30',by:'@81ondal',url:'https://k1pale92.github.io/hyrox/',manual:'https://k1pale92.github.io/hyrox/manual.html'};
 var CHANGES=[
+  {v:'1.2.1',d:'2026.12.30',t:'러닝 캡처 읽기 고침',
+   add:[],
+   fix:['러닝 앱 캡처에서 거리와 시간이 바로 채워짐','시간이 NaN:NaN으로 나오던 오류','읽지 못한 값이 있으면 무엇을 직접 넣어야 하는지 알려 줌']},
   {v:'1.2',d:'2026.12.30',t:'오늘 기록 화면',
    add:['운동기록 탭을 열면 그날 체육관 수업이 바로 보임 (2026년 12월 수업 38개)','내 정보에 맞춰 레벨과 무게를 자동 선택, 라디오 버튼으로 변경','파트마다 내 무게와 기록(시간 · 라운드 · 횟수 · 거리 · 무게) 남기기','체육관 앱 캡처 여러 장을 한 번에 읽기'],
    fix:['달력과 계획은 "달력 · 계획"으로 옮김','저장 버튼을 가리던 + 버튼 정리']},
@@ -2008,6 +2011,40 @@ function recognizeWorkoutAI(){
   phwCtl=new AbortController();
   return AIS.json(prompt,{images:PHW.slice(0,3),signal:phwCtl.signal,cache:false});
 }
+/* 러닝 앱 캡처: 거리 · 페이스 · 시간을 서로 맞춰 보고 고른다 (상단 시계 · 시작 시각 · 페이스를 운동 시간으로 읽지 않게) */
+function runParse(lines){
+  var km=null, pace=null, hr=null, nd=null, ts=[], m, P=/(\d{1,2})\s*[:'’′]\s*(\d{2})\s*(?:["”″]|'')?\s*\/\s*km/i, P2=/(\d{1,2})\s*['’′]\s*(\d{2})\s*(?:["”″]|'')/;
+  lines.forEach(function(l){
+    var t=l.t.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+    if((m=t.match(P)||t.match(P2))){ if(!pace&&+m[2]<60) pace=+m[1]*60+ +m[2]; t=t.replace(m[0],' '); }
+    if((m=t.match(/(\d{2,3})\s*bpm/i))&&!hr) hr=+m[1];
+    if((m=t.match(/(?:^|[^\d.,])((?:\d\s?){1,3}[.,]\s?\d(?:\s?\d)?|\d{3,5}|\d{1,2})\s*km\b/i))){ var k=parseFloat(m[1].replace(/\s/g,'').replace(',','.')); if(/^\d{3,5}$/.test(m[1])){ nd=k/100; k=0; } if(k>0&&k<200&&(km==null||k>km)) km=k; }
+    if(l.top||/@|[ap]\.?m\b/i.test(t)) return;   // 상단 시계 · 시작 시각
+    var re=/(^|[^\d:.])(\d{1,2}:\d{2}(?::\d{2})?)(?![\d:])/g; while((m=re.exec(t))){ var s=parseT(m[2]); if(s) ts.push(s); }
+    if((m=t.match(/(?:(\d{1,2})\s*h\w*\s*)?(\d{1,2})\s*m(?:in)?\s*(\d{1,2})\s*s\b/i))) ts.push((+m[1]||0)*3600+ +m[2]*60+ +m[3]);
+  });
+  // 소수점을 놓친 거리(750km)는 시간과 맞을 때만 7.50으로 쓴다
+  if(!km&&nd) ts.forEach(function(s){ var q=s/nd; if(pace?Math.abs(q/pace-1)<.06:(q>=165&&q<=780)) km=nd; });
+  var o={km:km,sec:null,hr:hr,pace:pace,calc:null}, near=null;
+  if(km&&pace){ ts.forEach(function(s){ var e=Math.abs(s/(km*pace)-1); if(e<.06&&(near==null||e<near)){ near=e; o.sec=s; } }); if(o.sec==null&&!ts.length){ o.sec=Math.round(km*pace); o.calc='sec'; } }
+  else if(km){ ts.forEach(function(s){ var q=s/km; if(q>=165&&q<=780&&(o.sec==null||s>o.sec)) o.sec=s; }); }
+  else if(ts.length){ var a=ts.filter(function(s){ return pace?s>=pace:ts.length===1&&s>=600; }); o.sec=a.length?Math.max.apply(null,a):null; if(o.sec&&pace){ o.km=Math.round(o.sec/pace*100)/100; o.calc='km'; } }
+  return o;
+}
+function runCanvas(file,W){
+  return new Promise(function(res,rej){ var url=URL.createObjectURL(file), im=new Image(); im.onload=function(){ var c=document.createElement('canvas'); c.width=W; c.height=Math.round(im.height*W/im.width); var x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url); res(c); }; im.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('image')); }; im.src=url; });
+}
+function recognizeRunOCR(files){
+  return loadTesseract().then(function(T){ return T.createWorker('eng'); }).then(function(w){
+    var best=null, ok=function(o){ return o&&o.km&&o.sec&&!o.calc; }, jobs=[];
+    // 큰 숫자는 줄여야, 작은 숫자는 키워야 잘 읽혀서 크기를 바꿔 가며 읽는다. 다 읽으면 멈춘다
+    files.forEach(function(f){ [720,540,1080].forEach(function(W){ jobs.push([f,W]); }); });
+    return jobs.reduce(function(p,j){ return p.then(function(){ if(ok(best)) return; return runCanvas(j[0],j[1]).then(function(c){ return w.recognize(c).then(function(r){
+      var tall=c.height>c.width*1.7, o=runParse((r.data.lines||[]).map(function(l){ return {t:l.text.trim(),top:tall&&l.bbox.y1<c.width*.09}; }));
+      if(!best) best=o; else if(ok(o)){ o.hr=o.hr||best.hr; best=o; } else { ['km','sec','hr'].forEach(function(k){ if(best[k]==null&&o[k]!=null){ best[k]=o[k]; if(o.calc===k) best.calc=k; } }); }
+    }); }); }); },Promise.resolve()).then(function(){ w.terminate(); return {type:'run',exercises:[],cardio:{name:null,distance_km:best.km,duration_sec:best.sec,avg_hr:best.hr},calc:best.calc}; },function(e){ w.terminate(); throw e; });
+  });
+}
 function recognizeWorkoutOCR(){
   return loadTesseract().then(function(T){
     var texts=[], i=0;
@@ -2022,8 +2059,8 @@ function recognizeWorkoutOCR(){
         if(ex && !sets.length){ cur={name:line.replace(/[^가-힣A-Za-z\s]/g,' ').replace(/\s+/g,' ').trim().slice(0,20)||ex.n,sets:[]}; o.exercises.push(cur); }
         else if(sets.length){ if(!cur){ cur={name:'운동',sets:[]}; o.exercises.push(cur); } cur.sets=cur.sets.concat(sets); }
       });
-      var km=text.match(/(\d+(?:\.\d+)?)\s*km/i), tm=text.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/), hr=text.match(/(\d{2,3})\s*bpm/i);
-      if(km||(!o.exercises.length&&tm)){ o.type=/러닝|달리기|run/i.test(text)||km?'run':'cardio'; o.cardio={name:null,distance_km:km?Number(km[1]):null,duration_sec:tm?parseT(tm[1]):null,avg_hr:hr?Number(hr[1]):null}; }
+      var km=text.match(/(\d+(?:\.\d+)?)\s*km/i), rp=runParse(text.split('\n').map(function(l,i){ return {t:l,top:i===0&&!/km/i.test(l)}; }));
+      if(km||(!o.exercises.length&&rp.sec)){ o.type=/러닝|달리기|run/i.test(text)||km?'run':'cardio'; o.cardio={name:null,distance_km:rp.km,duration_sec:rp.sec,avg_hr:rp.hr}; }
       o.exercises=o.exercises.filter(function(e){ return e.sets.length; });
       return o;
     });
@@ -2447,10 +2484,12 @@ function evFormHtml(){
   h+='<label class="f" style="margin-top:8px">메모<input type="text" id="mf-memo" value="'+esc(f.memo||'')+'"></label>';
   return h+'<div class="row" style="margin-top:10px"><button class="btn pri" data-act="msave">'+(f.id?'수정':'추가')+'</button><button class="btn ghost" data-act="mcancel">취소</button></div></div>';
 }
+// 숫자(초)든 '54:57' 같은 글자든 입력 칸에 맞게
+function secText(v){ var t=typeof v==='number'?v:parseT(v); return t>0&&isFinite(t)?fmtT(t):(typeof v==='string'&&!/nan/i.test(v)?v:''); }
 function cardFormHtml(ev){
   var c=ui.evc, t=ev.tag, h='<div class="evcard">';
   if(t==='hyrox') h+='<label class="f">프로그램 (WOD · 시뮬)<textarea id="mc-text" rows="3">'+esc(c.text||'')+'</textarea></label><div class="grid2" style="margin-top:8px"><label class="f">결과 (시간 · 라운드)<input type="text" id="mc-score" value="'+esc(c.score||'')+'" placeholder="1842 → 18:42"></label><label class="f row" style="flex-direction:row;align-items:center;gap:6px;margin-top:18px"><input type="checkbox" id="mc-team"'+(c.team?' checked':'')+'> 2인 팀</label></div>';
-  else if(t==='lsd'||t==='interval') h+='<div class="grid3"><label class="f">거리 km<input type="number" inputmode="decimal" step="0.01" id="mc-km" value="'+esc(c.km||'')+'"></label><label class="f">시간<input type="text" inputmode="numeric" data-time="1" id="mc-sec" value="'+(c.sec?fmtT(c.sec):'')+'" placeholder="4500"></label><label class="f">심박<input type="number" inputmode="numeric" id="mc-hr" value="'+esc(c.hr||'')+'"></label></div>'+(t==='interval'?'<label class="f" style="margin-top:8px">세부<input type="text" id="mc-detail" value="'+esc(c.detail||'')+'" placeholder="6×800m @4:55"></label>':'');
+  else if(t==='lsd'||t==='interval') h+='<div class="grid3"><label class="f">거리 km<input type="number" inputmode="decimal" step="0.01" id="mc-km" value="'+esc(c.km||'')+'"></label><label class="f">시간<input type="text" inputmode="numeric" data-time="1" id="mc-sec" value="'+esc(secText(c.sec))+'" placeholder="4500"></label><label class="f">심박<input type="number" inputmode="numeric" id="mc-hr" value="'+esc(c.hr||'')+'"></label></div>'+(t==='interval'?'<label class="f" style="margin-top:8px">세부<input type="text" id="mc-detail" value="'+esc(c.detail||'')+'" placeholder="6×800m @4:55"></label>':'');
   else if(t!=='event'){
     h+='<div class="panel" style="gap:6px">'+(c.ex||[]).map(function(e,i){ return '<div class="row" style="flex-wrap:nowrap;gap:6px"><input type="text" list="exlist" data-mcx="'+i+'" data-mcf="n" value="'+esc(e.n||'')+'" placeholder="운동" style="flex:1.1"><input type="text" data-mcx="'+i+'" data-mcf="st" value="'+esc(e.st||'')+'" placeholder="80×12, 80×12" style="flex:1.4"><button class="btn sm ghost" data-mcxdel="'+i+'" aria-label="삭제">✕</button></div>'; }).join('')+'</div><datalist id="exlist">'+['스쿼트','레그 프레스','루마니안 데드리프트','데드리프트','런지','레그 익스텐션','레그 컬','카프 레이즈','바벨 로우','랫 풀다운','풀업','벤치 프레스','오버헤드 프레스','딥스','파머스 캐리','케틀벨 스윙','플랭크'].map(function(x){ return '<option value="'+x+'">'; }).join('')+'</datalist><button class="btn sm" data-act="mcexadd" style="margin-top:6px">+ 운동</button>';
   }
@@ -2539,8 +2578,18 @@ function autoReadCard(files){
   savePhotos(files).then(function(ids){ c.photos=(c.photos||[]).concat(ids); });
   var p;
   if(ev.tag==='hyrox'){ PH.wod=files[0]; PH.res=files[1]||null; p=(IS_PWA?recognizeOCR():recognizeAI()).then(function(o){ ui.wd=null; applyRecognized(o); var w=ui.wd; c.text=w.text; c.score=w.score; if(w.dur) c.dur=w.dur; c.team=w.team; }); }
-  else { PHW=Array.prototype.slice.call(files,0,3); p=(IS_PWA?recognizeWorkoutOCR():recognizeWorkoutAI()).then(function(o){ ui.wo=null; applyWorkout(o); var f=ui.wo; if(f.type==='weight'){ c.ex=f.ex.map(function(e){ return {n:e.n,st:e.st}; }); } else { if(f.km) c.km=f.km; if(f.t) c.sec=f.t; if(f.hr) c.hr=f.hr; } if(f.dur) c.dur=f.dur; }); }
-  p.then(function(){ ui.evcMsg='읽었어요. 확인 후 저장'; render(); }).catch(function(e){ ui.evcMsg=e&&e.code==='not_granted'?'Claude 사용이 허용되지 않았어요':'읽지 못했어요'; render(); });
+  else if(ev.tag==='lsd'||ev.tag==='interval'){
+    var rf=Array.prototype.slice.call(files,0,3); PHW=rf;
+    p=(IS_PWA?recognizeRunOCR(rf):recognizeWorkoutAI()).then(function(o){
+      var x=o.cardio||{}, km=Number(x.distance_km)||0, sec=Number(x.duration_sec)||0, hr=Number(x.avg_hr)||0;
+      if(ui.evc===c) readCardForm(); if(km) c.km=km; if(sec) c.sec=sec; if(hr) c.hr=hr;
+      if(!km&&!sec) return '거리와 시간을 찾지 못했어요. 직접 넣어 주세요';
+      if(!km||!sec) return (km?'거리':'시간')+'만 읽었어요. '+(km?'시간은':'거리는')+' 직접 넣어 주세요';
+      return km.toFixed(2)+'km · '+fmtT(sec)+' 읽었어요. '+(o.calc?(o.calc==='km'?'거리는':'시간은')+' 페이스로 계산한 값이에요. ':'')+'확인 후 저장';
+    });
+  }
+  else { PHW=Array.prototype.slice.call(files,0,3); p=(IS_PWA?recognizeWorkoutOCR():recognizeWorkoutAI()).then(function(o){ ui.wo=null; applyWorkout(o); var f=ui.wo, n=f.ex.filter(function(e){ return e.st; }).length; ui.wo=null; if(ui.evc===c) readCardForm(); if(f.type==='weight'&&n) c.ex=f.ex.map(function(e){ return {n:e.n,st:e.st}; }); if(f.dur) c.dur=f.dur; else if(f.type!=='weight'&&parseT(f.t)) c.dur=Math.round(parseT(f.t)/60); if(!n&&!c.dur) return '운동 내용을 찾지 못했어요. 직접 넣어 주세요'; }); }
+  p.then(function(msg){ ui.evcMsg=msg||'읽었어요. 확인 후 저장'; render(); }).catch(function(e){ ui.evcMsg=e&&e.code==='not_granted'?'Claude 사용이 허용되지 않았어요':e&&e.message==='load'?'글자 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요':'읽지 못했어요. 직접 넣어 주세요'; render(); });
 }
 
 /* ---------- 오늘 기록: 수업 고르기 · 캡처 읽기 · 레벨(라디오) · 내 무게 · 내 기록 ---------- */
