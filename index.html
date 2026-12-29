@@ -947,7 +947,7 @@ var LSK='hyrox-incheon-2027-v1';
 var APP_INFO={ver:'2026.12.30',by:'@81ondal',url:'https://k1pale92.github.io/hyrox/',manual:'https://k1pale92.github.io/hyrox/manual.html'};
 var CHANGES=[
   {v:'1.4',d:'2026.12.30',t:'요일별 운동과 주간 횟수',
-   add:['달력 · 계획 맨 위에 이번 주 카드: 요일별 운동을 정해 두면 "2회 중 1회"처럼 주간 횟수로 보여 줌','러닝 목표(거리 · 페이스 · 한 주 합계)와 웨이트 목표(무게 · 횟수)를 직접 정하기','다가오는 중요 일정 3개와 남은 날','운동 종류에 등산 추가'],
+   add:['달력 · 계획 맨 위에 이번 주 카드: 요일별 운동을 정해 두면 "2회 중 1회"처럼 주간 횟수로 보여 줌','러닝 목표(거리 · 페이스)와 웨이트 목표(무게 · 횟수)를 직접 정하기','평소 한 주 러닝 거리를 넣으면 월별 러닝 목표를 그 거리에서 계산','다가오는 중요 일정 3개와 남은 날','운동 종류에 등산 추가'],
    fix:['날짜마다 자동으로 나오던 훈련 계획을 없애고, 세부 운동은 운동 후 캡처로 채움','안 하고 지나간 계획은 달력에서 숨김 (지우지 않음, 보기로 다시 볼 수 있음)','매주 반복 계획 대신 요일별 운동 사용']},
   {v:'1.3',d:'2026.12.30',t:'러닝 캡처와 운동 후 기록',
    add:['러닝 상세 항목(선택): 최대 심박 · 케이던스 · 총 상승 · 낮은 강도 비율 · 랩 페이스','가민의 개요 · 통계 · 랩 · 차트 화면을 함께 올리면 자동으로 채움','수업 캡처에서 읽은 운동 내용을 화면에서 바로 확인하고 고치기'],
@@ -2531,7 +2531,7 @@ function tagOn(t){ return !!ui.tagf[t]; }
 function evsOn(d){ return store.events.filter(function(e){ return e.d===d; }).sort(function(a,b){ return (a.time||'99')<(b.time||'99')?-1:1; }); }
 function tagChip(t,small){ return '<span class="tagc'+(small?' sm':'')+'" style="--tc:var(--t-'+t+')"><i>'+TAGG[t][0]+'</i>'+TAGN[t]+'</span>'; }
 /* ---------- 요일별 운동 · 주간 횟수 · 내 목표 (v1.4) ----------
-   store.goal.wk = {d:[[그룹],…7개], run:{km,pace,wk}, lifts:[{n,kg,r}], hid:[숨긴 매주 반복 id]}
+   store.goal.wk = {d:[[그룹],…7개], run:{km,pace,base,from}, lifts:[{n,kg,r}], hid:[숨긴 매주 반복 id]}
    날짜마다 계획을 만들지 않고, 끝낸 기록을 주간 횟수로만 센다. 기존 일정은 지우지 않는다. */
 var WG=[['run','러닝','lsd'],['hyrox','HYROX','hyrox'],['str','근력','weight'],['hike','등산','hike']];
 var WGN={}, WGT={}; WG.forEach(function(g){ WGN[g[0]]=g[1]; WGT[g[0]]=g[2]; });
@@ -2580,6 +2580,22 @@ function liftBest(l){
   return {last:last,hit:hit};
 }
 function mdK(k){ return (+k.slice(5,7))+'/'+(+k.slice(8)); }
+// 한 주 러닝 목표: 평소 거리에서 시작해 매주 4%(평소 거리 기준)씩 늘리고, 대회 5주 전부터 유지, 마지막 3주는 줄인다
+function kmTarget(mon){
+  var w=wkPlan(), r=w&&w.run; if(!r||!r.base) return null;
+  var from=r.from?keyDn(r.from):monOf(TODAY), left=Math.round((monOf(RACE)-mon)/7); if(mon<from) return r.base; if(left<0) return null;
+  var up=Math.max(0,Math.min(mon,monOf(RACE)-35)-from)/7, full=Math.min(r.base*(1+.04*up),Math.max(r.base,45));   // 45km보다 더 늘리지는 않는다
+  return Math.max(1,Math.round(full*(left<=0?.4:left===1?.65:left===2?.8:1)));
+}
+function kmSpan(a,f){ a=a.map(f); return a[0]===a[a.length-1]?a[0]+'km':a[0]+'→'+a[a.length-1]+'km'; }
+// 월별 거리: 평소 주간 거리를 넣은 사람은 거기서 계산하고, 안 넣은 사람은 기본값을 본다
+function monthRun(mk,P){
+  var w=wkPlan(), r=w&&w.run; if(!r||!r.base) return {km:P.km,run:P.run};
+  var y=+mk.slice(0,4), m=+mk.slice(5)-1, first=dn(y,m,1), last=dn(y,m+1,1)-1, a=[], from=r.from?keyDn(r.from):monOf(TODAY), txt=P.run.replace(/(, | · )?롱런 [\d→]+km/,'');
+  for(var n=monOf(first+6);n<=last;n+=7) if(n>=from&&n<=RACE) a.push(n);
+  if(!a.length) return {km:'',run:txt};
+  return {km:'주 '+kmSpan(a,kmTarget),run:txt,long:mk===key(RACE).slice(0,7)?'':kmSpan(a,function(n){ return Math.min(16,Math.round(kmTarget(n)*.6)); })};
+}
 function runGoalText(r){ return r&&r.km?r.km+'km'+(r.pace?' · '+paceQ(r.pace)+'/km':''):''; }
 function weekPlanHtml(){
   if(ui.wke) return weekEditHtml();
@@ -2593,9 +2609,9 @@ function weekPlanHtml(){
   }).join('')+'</div>';
   h+='<div class="wkr">'+T.rows.map(function(r){ var dots=''; for(var i=0;i<r.need;i++) dots+='<i class="'+(i<r.done?'on':'')+'" style="--tc:var(--t-'+WGT[r.gs[0]]+')"></i>'; return '<div><span>'+gNames(r.gs)+'</span><span class="dots">'+dots+'</span><b>'+(r.done>=r.need?r.need+'회 완료 ✓':r.need+'회 중 '+r.done+'회')+'</b></div>'; }).join('')+'</div>';
   var ex=Object.keys(T.extra); if(ex.length) h+='<div class="muted" style="margin-top:6px">추가로 한 운동: '+ex.map(function(g){ return WGN[g]+' '+T.extra[g]+'회'; }).join(' · ')+'</div>';
-  if(run.wk||run.km||(w.lifts||[]).length){
+  if(run.base||run.km||(w.lifts||[]).length){
     h+='<div class="wkg"><div class="gyl" style="margin:0 0 4px">내 목표</div>';
-    if(run.wk) h+='<div class="wkl"><span>주간 러닝</span><b class="num">'+T.km+' / '+run.wk+'km</b></div><div class="wkb"><i style="width:'+Math.min(100,Math.round(T.km/run.wk*100))+'%"></i></div>';
+    var KT=kmTarget(mon); if(KT) h+='<div class="wkl"><span>주간 러닝</span><b class="num">'+T.km+' / '+KT+'km</b></div><div class="wkb"><i style="width:'+Math.min(100,Math.round(T.km/KT*100))+'%"></i></div>';
     if(run.km){ var L=T.long, pc=L&&L.sec?L.sec/L.km:0, ok=L&&L.km>=run.km*.98&&(!run.pace||(pc&&Math.round(pc)<=run.pace)); h+='<div class="wkl"><span>한 번에 달리기</span><b class="num">'+runGoalText(run)+(ok?' ✓':'')+'</b></div>'+(L?'<div class="muted">이 주에 가장 길게: '+L.km+'km'+(pc?' · '+paceQ(pc)+'/km':'')+'</div>':''); }
     (w.lifts||[]).forEach(function(l){ var B=liftBest(l); h+='<div class="wkl"><span>'+esc(l.n)+'</span><b class="num">'+l.kg+'kg'+(l.r?'×'+l.r:'')+(B.hit?' ✓':'')+'</b></div>'+(B.last?'<div class="muted">최근 '+mdK(B.last.d)+': '+B.last.kg+'kg×'+B.last.r+'</div>':''); });
     h+='</div>';
@@ -2610,18 +2626,18 @@ function startWkEdit(){
   var w=wkPlan(), S=openSeries(), r=(w&&w.run)||{}, d=[0,1,2,3,4,5,6].map(function(i){ return wkDays(i).slice(); });
   if(!w) Object.keys(S).forEach(function(k){ S[k].forEach(function(e){ var a=d[dow(keyDn(e.d))], g=TAG2G[e.tag]; if(a.indexOf(g)<0&&a.length<2) a.push(g); }); });
   var hid=(w&&w.hid)||[], fresh=Object.keys(S).filter(function(k){ return hid.indexOf(k)<0; });
-  ui.wke={d:d,km:r.km||'',pace:r.pace?fmtT(r.pace):'',wk:r.wk||'',lifts:((w&&w.lifts)||[]).map(function(l){ return {n:l.n,kg:l.kg,r:l.r||''}; }),fresh:fresh,cnt:fresh.reduce(function(a,k){ return a+S[k].length; },0),hide:!w&&fresh.length>0,hid:hid,pre:!w&&fresh.length>0};
+  ui.wke={d:d,km:r.km||'',pace:r.pace?fmtT(r.pace):'',base:r.base||'',lifts:((w&&w.lifts)||[]).map(function(l){ return {n:l.n,kg:l.kg,r:l.r||''}; }),fresh:fresh,cnt:fresh.reduce(function(a,k){ return a+S[k].length; },0),hide:!w&&fresh.length>0,hid:hid,pre:!w&&fresh.length>0};
 }
 function weekEditHtml(){
   var f=ui.wke, h='<div class="card" id="wkcard"><h2>요일별 운동</h2><div class="muted" style="margin-bottom:8px">'+(f.pre?'달력에 있던 매주 반복 계획으로 미리 골라 두었어요. ':'')+'둘 중 하나만 하는 날은 두 개를 고르세요. 비워 두면 쉬는 날이에요.</div>';
   h+=DOWK.map(function(x,i){ return '<div class="wke"><b>'+x+'</b>'+WG.map(function(g){ var on=f.d[i].indexOf(g[0])>=0; return '<button class="tagbtn'+(on?' on':'')+'" aria-pressed="'+on+'" style="--tc:var(--t-'+g[2]+')" data-wk="pick" data-wi="'+i+'" data-wg="'+g[0]+'">'+g[1]+'</button>'; }).join('')+'</div>'; }).join('');
-  h+='<div class="gyl">러닝 목표 <span class="muted" style="font-weight:400">(선택)</span></div><div class="grid3"><label class="f">한 번 거리 km<input type="number" inputmode="decimal" step="0.1" id="wk-km" value="'+esc(f.km)+'"></label><label class="f">1km 페이스<input type="text" inputmode="numeric" data-time="1" id="wk-pace" value="'+esc(f.pace)+'" placeholder="0600"></label><label class="f">한 주 합계 km<input type="number" inputmode="decimal" step="0.1" id="wk-wk" value="'+esc(f.wk)+'"></label></div>';
+  h+='<div class="gyl">러닝 목표 <span class="muted" style="font-weight:400">(선택)</span></div><div class="grid3"><label class="f">한 번 목표 km<input type="number" inputmode="decimal" step="0.1" id="wk-km" value="'+esc(f.km)+'"></label><label class="f">목표 페이스<input type="text" inputmode="numeric" data-time="1" id="wk-pace" value="'+esc(f.pace)+'" placeholder="0600"></label><label class="f">평소 한 주 km<input type="number" inputmode="decimal" step="0.1" id="wk-base" value="'+esc(f.base)+'"></label></div><div class="muted" style="margin-top:4px">평소 한 주에 뛰는 거리를 넣으면, 대회까지 월별 러닝 목표가 거기서 조금씩 올라가요.</div>';
   h+='<div class="gyl">웨이트 목표 <span class="muted" style="font-weight:400">(선택)</span></div>'+f.lifts.map(function(l,i){ return '<div class="wklf"><input type="text" list="wk-exl" data-wl="'+i+'" data-wf="n" value="'+esc(l.n)+'" placeholder="운동 이름" aria-label="운동 이름"><input type="number" inputmode="decimal" step="0.5" data-wl="'+i+'" data-wf="kg" value="'+esc(l.kg)+'" placeholder="kg" aria-label="무게 kg"><input type="number" inputmode="numeric" data-wl="'+i+'" data-wf="r" value="'+esc(l.r)+'" placeholder="횟수" aria-label="횟수"><button class="btn sm ghost" data-wk="ldel" data-wi="'+i+'" aria-label="삭제">✕</button></div>'; }).join('')+'<datalist id="wk-exl">'+['스쿼트','데드리프트','벤치 프레스','오버헤드 프레스','바벨 로우','레그 프레스','루마니안 데드리프트','랫 풀다운'].map(function(x){ return '<option value="'+x+'">'; }).join('')+'</datalist>'+(f.lifts.length<5?'<button class="btn sm" data-wk="ladd" style="margin-top:6px">+ 운동 추가</button>':'');
   if(f.fresh.length) h+='<label class="note info row" style="margin-top:12px;flex-wrap:nowrap;gap:8px;cursor:pointer"><input type="checkbox" id="wk-hide"'+(f.hide?' checked':'')+'><span>전에 넣은 <b>매주 반복 계획 '+f.cnt+'개</b>는 달력에서 숨기기 (지우지 않아요)</span></label>';
   return h+'<div class="row" style="margin-top:12px"><button class="btn pri" data-wk="save">저장</button><button class="btn ghost" data-wk="cancel">취소</button></div></div>';
 }
 function readWk(){
-  var f=ui.wke; if(!f) return; ['km','pace','wk'].forEach(function(k){ var el=document.getElementById('wk-'+k); if(el) f[k]=el.value; });
+  var f=ui.wke; if(!f) return; ['km','pace','base'].forEach(function(k){ var el=document.getElementById('wk-'+k); if(el) f[k]=el.value; });
   var c=document.getElementById('wk-hide'); if(c) f.hide=c.checked;
   document.querySelectorAll('[data-wl]').forEach(function(el){ var l=f.lifts[+el.dataset.wl]; if(l) l[el.dataset.wf]=el.value; });
 }
@@ -2630,7 +2646,7 @@ function saveWk(){
   if(!f.d.some(function(a){ return a.length; })){ toast('운동하는 요일을 하나는 골라 주세요'); return; }
   var pace=null; if(String(f.pace).trim()){ pace=parseT(f.pace); if(!pace||pace<150||pace>900){ toast('페이스는 0600 또는 6:00처럼 적어 주세요'); return; } }
   if(pace&&!num(f.km,.1,200)){ toast('페이스 목표에는 거리도 넣어 주세요'); return; }
-  var run={}, km=num(f.km,.1,200), wk=num(f.wk,.1,400); if(km) run.km=km; if(pace) run.pace=pace; if(wk) run.wk=wk;
+  var run={}, km=num(f.km,.1,200), base=num(f.base,1,200), old=(wkPlan()||{}).run||{}; if(km) run.km=km; if(pace) run.pace=pace; if(base){ run.base=base; run.from=old.base===base&&old.from?old.from:key(monOf(TODAY)); } else if(String(f.base).trim()){ toast('평소 한 주 거리는 1~200km로 넣어 주세요'); return; }
   var part=f.lifts.filter(function(l){ return String(l.n).trim()&&!num(l.kg,.5,500); })[0]; if(part){ toast(String(part.n).trim()+' 무게를 넣어 주세요'); return; }
   var lifts=f.lifts.filter(function(l){ return String(l.n).trim(); }).map(function(l){ var o={n:String(l.n).trim().slice(0,30),kg:num(l.kg,.5,500)}, r=parseInt(l.r,10); if(r>0&&r<=100) o.r=r; return o; });
   store.goal.wk={d:f.d,run:run,lifts:lifts,hid:f.hide?f.hid.concat(f.fresh):f.hid.slice()};
@@ -2666,11 +2682,12 @@ document.addEventListener('click',function(e){
 
 function monthTimelineHtml(){
   var months=[], m=MON_FIRST; while(m<=MON_LAST){ months.push(m); m=monAdd(m,1); }
-  var nowM=key(TODAY).slice(0,7), P=MONTH_PLAN[ui.mon];
+  var nowM=key(TODAY).slice(0,7), P=MONTH_PLAN[ui.mon], MR=P&&monthRun(ui.mon,P);
   var h='<div class="card"><h2>월별 목표 · 중요 일정</h2>'+nextEventsHtml()+'<div class="mstrip">'+months.map(function(x){ var mm=+x.slice(5); return '<button class="mnode'+(x===ui.mon?' on':'')+(x<nowM?' past':'')+(x===nowM?' now':'')+'" data-mmon="'+x+'"><b>'+mm+'월</b><span>'+(MONTH_PLAN[x]?MONTH_PLAN[x].ph.split(' ')[0]:'')+'</span></button>'; }).join('')+'</div>';
   if(P){
     var evs=store.events.filter(function(e){ return e.tag==='event'&&e.d.slice(0,7)===ui.mon; }).sort(function(a,b){ return a.d<b.d?-1:1; });
-    h+='<div class="mplan"><div class="mph">'+esc(P.ph)+' <span class="muted num">'+P.km+'</span></div><div class="tl-r"><span class="tg r">러닝</span>'+esc(P.run)+'</div><div class="tl-r"><span class="tg s">스테이션</span>'+esc(P.st)+'</div>'+(evs.length?'<div class="mevs">'+evs.map(function(e){ return '<button class="mev" data-mgo="'+e.d+'"><b class="num">'+(+e.d.slice(5,7))+'/'+(+e.d.slice(8))+'</b> '+esc(e.title)+'</button>'; }).join('')+'</div>':'')+'</div>';
+    h+='<div class="mplan"><div class="mph">'+esc(P.ph)+' <span class="muted num">'+MR.km+'</span></div><div class="tl-r"><span class="tg r">러닝</span>'+esc(MR.run)+(MR.long?' · 가장 긴 러닝 '+MR.long:'')+'</div><div class="tl-r"><span class="tg s">스테이션</span>'+esc(P.st)+'</div>'+(evs.length?'<div class="mevs">'+evs.map(function(e){ return '<button class="mev" data-mgo="'+e.d+'"><b class="num">'+(+e.d.slice(5,7))+'/'+(+e.d.slice(8))+'</b> '+esc(e.title)+'</button>'; }).join('')+'</div>':'')+'</div>';
+    if(!(wkPlan()&&wkPlan().run&&wkPlan().run.base)) h+='<div class="row" style="margin-top:8px"><span class="muted">러닝 거리는 기본값이에요</span><span class="sp"></span><button class="btn sm ghost" data-wk="edit">내 거리에 맞추기 ›</button></div>';
   }
   return h+'</div>';
 }
