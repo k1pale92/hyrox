@@ -597,7 +597,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 (function(){
   var sp=document.getElementById('splash'), t0=Date.now(), done=false;
   if(/[?&]demo=/.test(location.search)){ sp.remove(); return; }
-  var n=new Date(), d=Math.round((Date.UTC(2027,4,13)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+  var n=new Date(), d=Math.round((Date.UTC(2027,4,15)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
   document.getElementById('sp-d').textContent=d>0?'D-'+d:d===0?'D-DAY':'FINISH';
   function hide(){ if(done) return; done=true; sp.classList.add('out'); setTimeout(function(){ sp.remove(); },500); }
   window.addEventListener('load',function(){ setTimeout(hide,Math.max(0,1800-(Date.now()-t0))); });
@@ -651,8 +651,7 @@ function dow(n){ return (dd(n).getUTCDay()+6)%7; }
 var DOWK=['월','화','수','목','금','토','일'];
 var W1 = dn(2026,9,12);            // 1주차 월요일
 var PLAN_START = dn(2026,9,7);     // 계획 시작(측정 주간)
-var RACE = dn(2027,4,15);          // 대회일 가정(토). 종목 배정 확정되면 수정
-var RACE_FIRST = dn(2027,4,13);
+var RACE = dn(2027,4,15);          // 대회일 (토) — 바꿀 때 시작 화면 #sp-d 날짜도 함께
 var PLAN_END = dn(2027,4,16);
 var CUT_END = dn(2027,1,28);       // 감량 종료
 function weekOf(n){ return Math.floor((n-W1)/7)+1; }
@@ -723,7 +722,7 @@ function sessionFor(n){
       S('easy','이지런 5km + 스트라이드',['이지 5km','스트라이드 4×20초'],5,{pace:'easy'}),
       S('run','대회 이틀 전 가볍게',['워밍업 1.5km','1km 레이스 페이스 (5:15)','월볼 20개','탄수화물 로딩 시작'],3,{pace:'race'}),
       S('rest','휴식 · 준비',['장비 · 번호표 · 신발 확인','경기장 동선 확인','탄수화물 로딩, 술 금지']),
-      S('race','인천 대회 (예상일)',['Run 1은 5:10, 흥분해서 빨리 나가지 않기','록스존은 뛰어서, 멈추지 않기','월볼 25-20-20-15-10-10','종목 배정일이 확정되면 날짜 조정'],8,{timer:'full',tests:['full']}),
+      S('race','인천 대회',['Run 1은 5:10, 흥분해서 빨리 나가지 않기','록스존은 뛰어서, 멈추지 않기','월볼 25-20-20-15-10-10'],8,{timer:'full',tests:['full']}),
       S('rest','회복',['걷기 30분 · 충분히 먹고 자기'])][d];
   }
   if(w===5){
@@ -903,8 +902,11 @@ function dietFor(type,n){
 
 /* ---------- store ---------- */
 var LSK='hyrox-incheon-2027-v1';
-var APP_INFO={ver:'2026.10.12',by:'@81ondal',url:'https://k1pale92.github.io/hyrox/',manual:'https://k1pale92.github.io/hyrox/manual.html'};
+var APP_INFO={ver:'2026.12.29',by:'@81ondal',url:'https://k1pale92.github.io/hyrox/',manual:'https://k1pale92.github.io/hyrox/manual.html'};
 var CHANGES=[
+  {v:'1.1',d:'2026.12.29',t:'대회일 5월 15일 반영',
+   add:[],
+   fix:['D-day를 대회일인 2027년 5월 15일(토) 기준으로 맞춤','훈련 계획 · 달력의 "예상일" 표시를 대회일로 변경']},
   {v:'1.0',d:'2026.10.12',t:'첫 버전 출시',
    add:['홈 · 분석 · 운동기록 · 운동효과 · 시뮬레이션 · 가이드 · 내정보 7개 탭','시작 화면 · 초대 비밀번호','가이드: 레이스 체크포인트 카드 (대회 날 구간별 누적 목표 시간)','새 버전 알림 (지금 보고 있는 이 창)'],
    fix:[]}
@@ -993,7 +995,7 @@ function initDb(){
           else if(doc.id==='workouts') workouts=Array.isArray(v.entries)?v.entries:[];
           else if(doc.id==='events') events=Array.isArray(v.entries)?v.entries:[];
         });
-        store.days=days; store.tests=tests; store.body=body; store.wods=wods; store.workouts=workouts; store.events=events; if(goal){ store.goal=Object.assign({},GOAL0,goal); syncAnaToGoal(); } ensureGoalSet(); if(!store.goal.seeded) seedEvents(); saveLocal();
+        store.days=days; store.tests=tests; store.body=body; store.wods=wods; store.workouts=workouts; store.events=events; if(goal){ store.goal=Object.assign({},GOAL0,goal); syncAnaToGoal(); } ensureGoalSet(); if(!store.goal.seeded) seedEvents(); fixRaceEvent(); saveLocal();
         softRender();
       },function(){ store.mode='local'; setSaveBadge(); toast('계정 저장이 끊겨서 이 기기에만 저장해요.'); });
     });
@@ -1034,8 +1036,8 @@ function weekStats(w){
 
 /* ---------- header ---------- */
 function renderHeader(){
-  var w=weekOf(TODAY), sub=document.getElementById('hdr-sub'), d=RACE_FIRST-TODAY; if(!sub) return;
-  var dtxt=d>0?'D-'+d:(TODAY<=PLAN_END?'D-DAY':'완주');
+  var w=weekOf(TODAY), sub=document.getElementById('hdr-sub'), d=RACE-TODAY; if(!sub) return;
+  var dtxt=d>0?'D-'+d:(d===0?'D-DAY':'완주');
   if(TODAY<PLAN_START) sub.textContent=dtxt+' · 10월 7일 시작';
   else if(TODAY>PLAN_END) sub.textContent='대회 끝';
   else sub.textContent=dtxt+' · '+(w<=0?'측정 주간':w+'주차 '+phaseOf(w))+(DELOAD[w]?' · 회복 주':'');
@@ -1044,7 +1046,7 @@ function renderHeader(){
 /* ---------- hero ---------- */
 var TRACK_D='M 80 14 H 240 A 66 66 0 0 1 240 146 H 80 A 66 66 0 0 1 80 14 Z';
 function heroHtml(){
-  var d=RACE_FIRST-TODAY, w=Math.max(0,Math.min(31,weekOf(TODAY)));
+  var d=RACE-TODAY, w=Math.max(0,Math.min(31,weekOf(TODAY)));
   var frac=Math.max(0,Math.min(1,(TODAY-PLAN_START)/(RACE-PLAN_START)));
   var ticks='';
   for(var i=1;i<=31;i++) ticks+='<use href="#tk" data-f="'+((weekStart(i)-PLAN_START)/(RACE-PLAN_START))+'"/>';
@@ -1052,7 +1054,7 @@ function heroHtml(){
   PHASES.forEach(function(p){ var span=p.b-p.a+1; var cls=w>p.b?'done':(w>=p.a?'on':''); ph+='<span class="'+cls+'" style="flex:'+span+'"></span>'; });
   var ws=weekStats(w);
   var h='<div class="hero">';
-  h+='<div class="hero-top"><div><div class="lbl">인천 2027 · 5/13–16</div><div class="dd">'+(d>0?'D-'+d:(TODAY<=PLAN_END?'D-DAY':'FIN'))+'</div></div><div class="goal"><div class="lbl">목표 · 상위 '+store.goal.pct+'%</div><b>'+(goalInfo()?fmtT(goalInfo().T):'—')+'</b></div></div>';
+  h+='<div class="hero-top"><div><div class="lbl">인천 2027 · 5/15(토)</div><div class="dd">'+(d>0?'D-'+d:(d===0?'D-DAY':'FIN'))+'</div></div><div class="goal"><div class="lbl">목표 · 상위 '+store.goal.pct+'%</div><b>'+(goalInfo()?fmtT(goalInfo().T):'—')+'</b></div></div>';
   h+='<svg class="track" viewBox="0 0 320 160" role="img" aria-label="계획 진행 '+Math.round(frac*100)+'%">';
   h+='<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffb08a"/></linearGradient></defs>';
   h+='<path d="'+TRACK_D+'" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="18"/>';
@@ -1250,7 +1252,7 @@ function renderPlan(){
   h+='</table></div></div>';
 
   // 훈련 계획 (러닝 / 스테이션) · 남은 기간
-  var left=Math.max(0,RACE_FIRST-TODAY);
+  var left=Math.max(0,RACE-TODAY);
   h+='<div class="card"><h2>훈련 계획 · 남은 기간</h2><div class="muted" style="margin-bottom:10px">대회까지 <b style="color:var(--ink)">'+left+'일</b> (약 '+Math.ceil(left/7)+'주) · 지금 '+(w<=0?'측정 주간':w+'주차 '+phaseOf(w))+' · 4주에 한 번 회복 주</div><div class="tl">'+PHASE_PLAN.map(function(p){
     var dts=phaseDates(p), cur=w>=p.a&&w<=p.b, past=w>p.b, wk=p.b-Math.max(p.a,w)+1;
     var st=past?'완료':cur?(p.a>0?'진행 중 · '+wk+'주 남음':'진행 중'):(p.a>0?(p.b-p.a+1)+'주':'');
@@ -2317,14 +2319,21 @@ var MONTH_PLAN={
   '2027-05':{ph:'테이퍼 · 대회',km:'주 28→15km',run:'이지 + 스트라이드',st:'감각 유지 · 대회'}
 };
 // 미리 넣는 중요 일정
+var RACE_EV='대회일 (하이록스 인천)';
 var PRESET_EV=[
   ['2026-10-13','5km 측정'],['2026-10-17','측정 보완 · 에르그 · 월볼'],['2026-10-24','측정 보완 · 슬레드 · 캐리'],['2026-10-27','10km 측정'],['2026-10-31','단축 시뮬 50% (기준 기록)'],
   ['2026-11-02','본격 훈련 시작 (기초)'],['2026-11-13','HYROX 서울 (킨텍스) 11/13–15'],['2026-11-14','서울 출전 또는 풀 시뮬'],
   ['2026-12-19','5km 측정'],['2027-01-18','인천 2027 티켓 오픈 확인'],['2027-01-30','10km 측정'],['2027-02-27','하프 시뮬 (전반)'],
   ['2027-03-20','10km 측정'],['2027-03-27','풀 시뮬 1차'],['2027-04-10','하프 시뮬 (후반)'],['2027-04-24','풀 시뮬 2차'],
-  ['2027-05-13','HYROX 인천 2027 5/13–16'],['2027-05-15','대회 (예상일)']
+  ['2027-05-13','HYROX 인천 2027 5/13–16'],['2027-05-15',RACE_EV]
 ];
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+// v1.1: 이미 저장된 일정의 '대회 (예상일)' 이름만 바꾼다 (다른 기록은 그대로)
+function fixRaceEvent(){
+  var hit=false;
+  store.events.forEach(function(x){ if(x.preset&&x.d==='2027-05-15'&&x.title==='대회 (예상일)'){ x.title=RACE_EV; hit=true; } });
+  if(hit) saveEvents();
+}
 // 처음 한 번: 중요 일정 넣고, 예전 WOD · 운동 기록을 일정으로 옮김
 function seedEvents(){
   if(store.goal.seeded) return;
@@ -2553,7 +2562,7 @@ function statCardHtml(){
 function improveHtml(){
   var S=statLevels(), L=dailyLoads(), since=TODAY-27, sum=zeroEff(), k;
   Object.keys(L).forEach(function(d){ var n=keyDn(d); if(n>=since&&n<=TODAY) for(k in L[d]) sum[k]+=L[d][k]; });
-  var weeksLeft=Math.max(1,(RACE_FIRST-TODAY)/7);
+  var weeksLeft=Math.max(1,(RACE-TODAY)/7);
   var h='<div class="card"><h2>종목별 개선 효과 · 최근 4주</h2><div class="tbl"><table class="alloc"><tr><th>종목</th><th class="n">자극</th><th class="n">개선</th><th class="n">남은</th><th>전망</th></tr>';
   ST9.forEach(function(x){
     k=x[0]; var cur=S.mc[k], tgt=S.o?S.o[k]:null, run=k==='run', rmax=run?.006:.01, sref=run?30:6;
@@ -2981,7 +2990,7 @@ document.addEventListener('click',function(e){
   }
   if(a==='restore-ok'){
     var R=ui.restore; ui.restore=null; if(!R) return;
-    store.days=R.days; store.tests=R.tests; store.body=R.body; store.wods=R.wods||[]; store.workouts=R.workouts||[]; store.events=R.events||[]; if(R.goal) store.goal=Object.assign({},GOAL0,R.goal); syncAnaToGoal(); saveLocal();
+    store.days=R.days; store.tests=R.tests; store.body=R.body; store.wods=R.wods||[]; store.workouts=R.workouts||[]; store.events=R.events||[]; if(R.goal) store.goal=Object.assign({},GOAL0,R.goal); syncAnaToGoal(); fixRaceEvent(); saveLocal();
     if(store.mode==='db'){ Object.keys(store.days).forEach(saveDay); saveTests(); saveBody(); saveWods(); saveWorkouts(); saveEvents(); saveGoal(); }
     toast('백업을 불러왔어요'); render(); return;
   }
@@ -3086,6 +3095,7 @@ var HAD_DATA=false; try{ var s0=JSON.parse(localStorage.getItem(LSK)||'null'); H
 loadLocal();
 ensureGoalSet();
 seedEvents();
+fixRaceEvent();
 try{ if(/[?&]demo=(1|owner)/.test(location.search)) store.goal.set=true; if(/[?&]demo=owner/.test(location.search)){ store.goal.est='owner'; store.goal.kg=78; } }catch(e){}   // 설명서 캡처용 미리보기 (저장 안 함)
 syncAnaToGoal();
 loadTimer();
