@@ -64,7 +64,7 @@ a{color:var(--accent)}
 </head>
 <body>
 <div class="wrap">
-<div class="hero"><div class="hero-in"><img src="icon-192.png" alt=""><div><h1>하이록스훈련<br>사용 설명서</h1><p>목표를 정하면 지금 내 위치와 줄여야 할 시간을 보여 주는 개인 훈련 앱 · v1.3 (2026.12.30) · 제작 @81ondal</p></div></div>
+<div class="hero"><div class="hero-in"><img src="icon-192.png" alt=""><div><h1>하이록스훈련<br>사용 설명서</h1><p>목표를 정하면 지금 내 위치와 줄여야 할 시간을 보여 주는 개인 훈련 앱 · v1.4 (2026.12.30) · 제작 @81ondal</p></div></div>
   <div class="hero-in"><div class="cta"><a class="pri" href="./">앱 열기</a><a class="sec" href="#install">설치 방법</a></div></div></div>
 
 <nav class="toc" aria-label="목차"><a href="#install">설치</a><a href="#open">시작 화면 · 비밀번호</a><a href="#start">목표 정하기</a><a href="#home">홈</a><a href="#ana">분석</a><a href="#est">내 예상 수준</a><a href="#mine">운동기록</a><a href="#eff">운동효과</a><a href="#sim">시뮬레이션</a><a href="#guide">가이드</a><a href="#me">내정보</a><a href="#tips">입력 팁</a><a href="#data">데이터 · 백업</a><a href="#faq">자주 묻는 질문</a></nav>
@@ -127,6 +127,7 @@ a{color:var(--accent)}
       <li>맨 위에 <b>닉네임님의 하이록스 인천 2027</b> (내정보에서 닉네임 저장 시)</li>
       <li><b>내 목표</b>: 한 줄 요약과 목표 기록. 오른쪽 <b>목표 바꾸기</b></li>
       <li><b>목표 vs 예상 순위</b>: 목표 기록, <b>(현) 내 예상 수준</b>, 내 에이지 · 전체 <b>예상 순위</b>. <b>(현) 내 예상 수준</b>을 누르면 그 시간이 나온 <b>근거</b> 화면으로 가요.</li>
+      <li><b>최근 예상 변동</b>: 어떤 기록으로 예상 시간과 순위가 얼마나 바뀌었는지 최근 3개</li>
       <li><b>분포 그래프</b>: 파란 막대 = 내 에이지, 회색 = 전체. 초록 선 = 목표, 주황 점선 = 나</li>
       <li><b>항목별 차이</b>: 러닝 · 스테이션 · 록스존에서 목표까지 줄일 시간 (빨강 = 줄여야 함, ✓ = 여유)</li>
     </ul></div></div>
@@ -152,8 +153,10 @@ a{color:var(--accent)}
   <div class="pair"><img class="shot" src="manual/est.jpg" alt="내 예상 수준" loading="lazy">
     <div><ul>
       <li>러닝 8km · 스테이션 8개 · 록스존마다 <b>이름 · 측정/추정 표시</b> → <b>근거</b>(화면 폭 전체) → <b>추정 시간 · 측정 시간</b> 순서로 보여 줘요.</li>
-      <li><b>러닝</b>: 10km · 5km 측정 → 최근 전력 러닝 → 운동기록 LSD 기록(편한 러닝은 ×0.85로 레이스 환산) → 그룹 중간 기록 순으로 써요.</li>
+      <li><b>러닝</b>: 10km · 5km 측정 → 최근 전력 러닝 → 운동기록 LSD 기록(편한 러닝은 ×0.85로 레이스 환산) → 그룹 중간 기록 순으로 써요. 힘든 정도가 9 이상이거나 심박이 높으면 전력 러닝으로 봐요.</li>
       <li><b>스테이션 · 록스존</b>: 같은 그룹 중간 기록에 내 근력(스쿼트 · 데드리프트 1RM ÷ 체중, 풀업), 심폐(러닝), 체격(체중 · 키)으로 보정. <b>측정 기록이 있으면 측정값</b>이 우선이에요.</li>
+      <li><b>시뮬레이션</b>: 풀은 구간 기록을 그대로, 단축 · 임의는 대회 분량으로 환산해서 써요(분량이 적을수록 최대 10%까지 느리게 봄). 측정 기록과 시뮬 중 더 최근 것을 쓰고, 풀 시뮬 뒤의 단축 · 임의는 분량만큼만 섞어요.</li>
+      <li><b>바뀐 시간 알림</b>: 기록을 저장하면 이전 → 이후 예상 시간, 순위, 많이 바뀐 종목이 바로 떠요. 바뀌지 않으면 이유를 알려 줘요. 여러 운동을 섞은 수업 · 인터벌 · 등산은 종목별 시간을 알 수 없어 반영하지 않아요(5RM 무게와 측정 기록은 반영).</li>
       <li><b>내 데이터</b>: 키 · 몸무게 · 최근 전력 러닝 · 스쿼트 · 데드 · 벤치(무게×횟수) · 풀업을 직접 넣거나, <b>📷 운동 · 러닝 앱 사진으로 읽기</b>. 운동기록 카드의 더 좋은 기록은 자동으로 반영돼요.</li>
     </ul></div></div>
 </section>
@@ -167,13 +170,22 @@ a{color:var(--accent)}
     <li>파트마다 <b>내 기록</b>(시간 · 라운드 · 횟수 · 거리 · 무게)을 쓰고 저장. 안 한 파트는 <b>안 했어요</b>.</li>
     <li>캡처는 여러 장을 한 번에 고를 수 있어요. 읽은 날짜와 내용을 저장 전에 확인하고, 틀린 글자는 <b>잘못 읽은 글자 고치기</b>로 바꾸세요. 2026년 12월 수업은 <b>이미 올려 둔 수업에서 고르기</b>에 있어요.</li>
     <li><b>러닝</b>은 가민의 개요 화면이면 거리 · 시간 · 심박이, 통계 · 랩 · 차트 화면을 함께 올리면 <b>상세 항목</b>까지 채워져요.</li>
-    <li>아래의 월간 계획과 달력은 위쪽 <b>달력 · 계획</b>을 누르면 나와요.</li>
+    <li>아래의 요일별 운동과 달력은 위쪽 <b>달력 · 계획</b>을 누르면 나와요.</li>
   </ul>
-  <div class="pair"><img class="shot" src="manual/mine.jpg" alt="운동기록: 월간 계획과 달력" loading="lazy">
-    <div><h3 style="margin-top:0">월간 계획 · 달력</h3><ul>
-      <li><b>대회까지 월간 계획</b>: 월을 누르면 그 달의 단계, 러닝 · 스테이션 계획, 중요 일정이 나와요. 달력도 그 달로 바뀌어요.</li>
+  <h3>요일별 운동 · 주간 횟수</h3>
+  <ul>
+    <li><b>요일별 운동 정하기</b>에서 요일마다 러닝 · HYROX · 근력 · 등산을 고르세요. 둘 중 하나만 하는 날은 두 개를 골라요. 근력에는 웨이트 · PT · S&amp;C가 들어가요.</li>
+    <li>운동을 기록하면 <b>이번 주 2회 중 1회</b>처럼 세어 줘요. 요일을 바꿔서 해도 그 주에 했으면 채워져요. ‹ 로 지난주를 볼 수 있어요.</li>
+    <li><b>러닝 목표</b>(한 번 거리 · 페이스)와 <b>웨이트 목표</b>(무게 · 횟수)는 원하는 것만 넣으세요. 최근 기록과 나란히 보여요.</li>
+    <li><b>평소 한 주 km</b>를 넣으면 대회까지 월별 러닝 목표가 그 거리에서 조금씩 올라가고, 대회 3주 전부터 줄어요. 비워 두면 기본값이 보여요.</li>
+    <li>세부 운동은 미리 넣지 않아도 돼요. 운동 후 캡처로 채워요.</li>
+    <li>안 하고 지나간 계획은 달력에서 <b>숨겨져요</b>. 지워진 것은 아니고 달력 아래 <b>보기</b>를 누르면 다시 나와요.</li>
+  </ul>
+  <div class="pair"><img class="shot" src="manual/mine.jpg" alt="운동기록: 이번 주와 월별 목표" loading="lazy">
+    <div><h3 style="margin-top:0">월별 목표 · 달력</h3><ul>
+      <li><b>월별 목표 · 중요 일정</b>: 다가오는 중요 일정 3개와 남은 날이 보여요. 월을 누르면 그 달의 단계, 러닝 · 스테이션 계획, 중요 일정이 나와요. 달력도 그 달로 바뀌어요.</li>
       <li><b>달력</b>: 날짜 칸에 그날 일정이 <b>운동 종류 모양</b>으로 보여요. <b>꽉 찬 모양 = 완료</b>, <b>빈 모양 = 계획</b> (예: ★ 완료 · ☆ 계획). 하루 4개까지, 넘으면 +숫자.</li>
-      <li>운동 종류마다 모양과 색이 달라요: <span class="tag" style="background:#2a78d61f"><span style="color:#2a78d6">◆</span> PT</span><span class="tag" style="background:#eb68341f"><span style="color:#eb6834">■</span> 웨이트</span><span class="tag" style="background:#1baf7a1f"><span style="color:#1baf7a">●</span> LSD러닝</span><span class="tag" style="background:#eda1001f"><span style="color:#eda100">▲</span> 인터벌러닝</span><span class="tag" style="background:#e87ba41f"><span style="color:#e87ba4">★</span> HYROX</span><span class="tag" style="background:#0083001f"><span style="color:#008300">✚</span> S&amp;C</span><span class="tag" style="background:#4a3aa71f"><span style="color:#4a3aa7">⚑</span> 이벤트</span></li>
+      <li>운동 종류마다 모양과 색이 달라요: <span class="tag" style="background:#2a78d61f"><span style="color:#2a78d6">◆</span> PT</span><span class="tag" style="background:#eb68341f"><span style="color:#eb6834">■</span> 웨이트</span><span class="tag" style="background:#1baf7a1f"><span style="color:#1baf7a">●</span> LSD러닝</span><span class="tag" style="background:#eda1001f"><span style="color:#eda100">▲</span> 인터벌러닝</span><span class="tag" style="background:#e87ba41f"><span style="color:#e87ba4">★</span> HYROX</span><span class="tag" style="background:#0083001f"><span style="color:#008300">✚</span> S&amp;C</span><span class="tag" style="background:#8a5a2b1f"><span style="color:#8a5a2b">◢</span> 등산</span><span class="tag" style="background:#4a3aa71f"><span style="color:#4a3aa7">⚑</span> 이벤트</span></li>
       <li><b>필터</b>: 운동 종류 버튼을 눌러 켜고 끄기. <b>전체 선택 · 전체 해제</b>로 한 번에 바꿀 수 있어요. 꺼진 종류는 흐리게 보여요.</li>
       <li>측정일 · 시뮬레이션 · 서울 대회 · 인천 대회 같은 <b>중요 일정은 미리 들어가 있어요</b>.</li>
     </ul></div></div>
@@ -181,12 +193,12 @@ a{color:var(--accent)}
   <ul>
     <li>주황 버튼이 <b>+ 계획</b>, 파란 버튼이 <b>+ 기록</b>이에요.</li>
     <li><b>+ 기록</b>: 운동 종류 · 날짜를 고르고 <b>📷 사진으로 자동 입력</b> 또는 <b>✍️ 직접 입력</b> → 기록 카드가 바로 열려요.</li>
-    <li><b>+ 계획</b>: 운동 종류 · 제목 · 시간 · 장소 + <b>하루</b> / <b>매주 반복</b>(요일 여러 개) / <b>매월 반복</b>(예: 매월 둘째 토요일), 시작 · 끝 날짜. 몇 개가 만들어지는지 미리 보여 줘요. 반복 일정은 <b>반복 전체 삭제</b>로 한 번에 지울 수 있어요.</li>
+    <li><b>+ 계획</b>: 운동 종류 · 제목 · 시간 · 장소 + <b>하루</b> / <b>매월 반복</b>(예: 매월 둘째 토요일). 매주 하는 운동은 요일별 운동에서 정해요. 몇 개가 만들어지는지 미리 보여 줘요. 반복 일정은 <b>반복 전체 삭제</b>로 한 번에 지울 수 있어요.</li>
     <li>달력과 목록에서 <b>계획은 테두리만</b>, <b>완료는 색이 꽉 차고 ✓</b>로 표시돼요.</li>
   </ul>
   <h3>일정 넣고 기록 남기기</h3>
   <ol>
-    <li>날짜를 누르고 <b>+ 일정</b> → 운동 종류, 시간, 장소(예: 애틀릭스 광교), 메모 → <b>추가</b>. 그날 훈련 계획이 있으면 <b>계획 · 추가</b>로 바로 넣을 수 있어요.</li>
+    <li>날짜를 누르고 <b>+ 일정</b> → 운동 종류, 시간, 장소(예: 애틀릭스 광교), 메모 → <b>추가</b>.</li>
     <li>운동이 끝나면 일정을 눌러 <b>완료 · 기록 카드</b>
       <ul>
         <li><b>웨이트 · PT · S&amp;C</b>: 운동 이름 + 세트 <code>80×12, 80×12</code></li>
@@ -231,7 +243,7 @@ a{color:var(--accent)}
       <li><b>풀</b>: 러닝 8번 + 스테이션 8개. 구간 목표는 내 목표 기록을 실제 배분으로 나눈 값</li>
       <li><b>단축</b>: 대회 분량의 몇 %로 할지 (50% = 러닝 500m, 월볼 50개 …)</li>
       <li><b>임의</b>: 구간을 골라 켜고, 러닝 km · 스테이션 m · 개수를 직접. 목표 시간은 분량에 비례</li>
-      <li>구간이 끝날 때마다 큰 버튼 → 목표 대비 차이와 예상 완주. 끝나면 <b>운동기록에 기록 저장</b> (HYROX 일정 + 측정 기록)</li>
+      <li>구간이 끝날 때마다 큰 버튼 → 목표 대비 차이와 예상 완주. 끝나면 <b>운동기록에 기록 저장</b> (HYROX 일정 + 측정 기록). 저장하면 예상 기록과 순위가 다시 계산돼요</li>
     </ul></div></div>
 </section>
 
@@ -305,7 +317,7 @@ a{color:var(--accent)}
 
 <footer>
   <p>피드백 · 오류 제보는 인스타그램 <b>@81ondal</b> DM으로 보내 주세요. 받은 의견으로 계속 업데이트해요.</p>
-  <p>v1.3 (2026.12.30) · 개인이 만든 비공식 앱 · 기록 데이터: HYROX 인천 2026 결과 기준 (Hyranking 집계)</p>
+  <p>v1.4 (2026.12.30) · 개인이 만든 비공식 앱 · 기록 데이터: HYROX 인천 2026 결과 기준 (Hyranking 집계)</p>
 </footer>
 </div>
 </body>
