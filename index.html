@@ -604,6 +604,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wklf{display:grid;grid-template-columns:1fr 74px 64px auto;gap:6px;margin-top:6px} .wklf input{min-width:0}
 .wknx{margin-bottom:10px} .wknx button{display:flex;gap:10px;width:100%;border:0;background:transparent;padding:5px 0;text-align:left;cursor:pointer;align-items:baseline} .wknx b{min-width:44px} .wknx span{flex:1;min-width:0} .wknx em{font-style:normal;font-weight:700;color:var(--hot)}
 @media (max-width:350px){ .wkd span{font-size:9.5px} .wklf{grid-template-columns:1fr 58px 50px auto} .wklf input{padding-left:8px;padding-right:4px} }
+/* 예상 기록 변동 */
+.estx{text-align:center} .estt{font-size:27px;font-weight:700;margin:4px 0 2px} .estt s{color:var(--muted);font-weight:400;font-size:20px;text-decoration-thickness:1px}
+.good{color:var(--ok)} .bad{color:var(--bad)} .estd{font-weight:700;font-size:16px}
+.estr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;margin-top:12px;border-top:1px solid var(--line);padding-top:10px} .estr b{text-align:right}
+.estw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px} .estw>span{background:var(--chip);border-radius:999px;padding:4px 11px;font-size:13.5px}
+.esth>div:not(.gyl){display:grid;grid-template-columns:42px 1fr auto;gap:0 8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px} .esth em{grid-column:2/4;font-style:normal;font-size:12.5px;color:var(--muted)}
 .gyl{font-weight:700;font-size:14.5px;margin:14px 0 7px}
 .gyc{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface-solid);border-radius:14px;padding:13px 14px;margin-top:8px;cursor:pointer}
 .gyc.first{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -863,9 +869,9 @@ function goalSegTargets(){
 function segsOf(mode){
   var gt=goalSegTargets(), out=[], f=Math.min(100,Math.max(1,simCfg.pct||50))/100;
   SPL.forEach(function(s,i){ var base=gt?gt[i]:s[1]+ROX, run=i%2===0, q=SEGQ[i].q;
-    if(mode==='short') out.push({i:i,n:segName(i,q*f),t:Math.round(base*f),tip:s[2],run:run});
-    else if(mode==='custom'){ if(simCfg.sel[i]){ var a=simCfg.amt[i]||q; out.push({i:i,n:segName(i,a),t:Math.round(base*a/q),tip:s[2],run:run}); } }
-    else out.push({i:i,n:s[0],t:base,tip:s[2],run:run});
+    if(mode==='short') out.push({i:i,a:q*f,n:segName(i,q*f),t:Math.round(base*f),tip:s[2],run:run});
+    else if(mode==='custom'){ if(simCfg.sel[i]){ var a=simCfg.amt[i]||q; out.push({i:i,a:a,n:segName(i,a),t:Math.round(base*a/q),tip:s[2],run:run}); } }
+    else out.push({i:i,a:q,n:s[0],t:base,tip:s[2],run:run});
   });
   return out;
 }
@@ -904,8 +910,8 @@ function latest(k){ var b=null; store.tests.forEach(function(e){ if(e.k===k && (
 /* ---------- paces ---------- */
 function est10k(){
   var a=latest('10k'), b=latest('5k'), c=null;
-  if(a) c={s:a.s,src:'10km '+fmtT(a.s)+' ('+a.d.slice(5).replace('-','/')+')'};
-  if(b && (!a || b.d>a.d)) c={s:Math.round(b.s*2.085),src:'5km '+fmtT(b.s)+' 환산 ('+b.d.slice(5).replace('-','/')+')'};
+  if(a) c={s:a.s,d:a.d,src:'10km '+fmtT(a.s)+' ('+a.d.slice(5).replace('-','/')+')'};
+  if(b && (!a || b.d>a.d)) c={s:Math.round(b.s*2.085),d:b.d,src:'5km '+fmtT(b.s)+' 환산 ('+b.d.slice(5).replace('-','/')+')'};
   return c||{s:3120,src:'기본값 10km 52:00'};
 }
 function zones(){ var e=est10k(), p=e.s/10; return {src:e.src,p10:p,easy:[p+70,p+100],thr:[p+8,p+13],int:[p-17,p-12],race:[315,320]}; }
@@ -946,8 +952,8 @@ function dietFor(type,n){
 var LSK='hyrox-incheon-2027-v1';
 var APP_INFO={ver:'2026.12.30',by:'@81ondal',url:'https://k1pale92.github.io/hyrox/',manual:'https://k1pale92.github.io/hyrox/manual.html'};
 var CHANGES=[
-  {v:'1.4',d:'2026.12.30',t:'요일별 운동과 주간 횟수',
-   add:['달력 · 계획 맨 위에 이번 주 카드: 요일별 운동을 정해 두면 "2회 중 1회"처럼 주간 횟수로 보여 줌','러닝 목표(거리 · 페이스)와 웨이트 목표(무게 · 횟수)를 직접 정하기','평소 한 주 러닝 거리를 넣으면 월별 러닝 목표를 그 거리에서 계산','다가오는 중요 일정 3개와 남은 날','운동 종류에 등산 추가'],
+  {v:'1.4',d:'2026.12.30',t:'요일별 운동, 기록할 때마다 바뀌는 예상 순위',
+   add:['시뮬레이션을 저장하면 예상 기록과 순위에 반영: 풀은 구간 그대로, 단축 · 임의는 대회 분량으로 환산','기록을 저장할 때 예상 시간과 순위가 얼마나 바뀌었는지 알림, 홈에 최근 변동 표시','달력 · 계획 맨 위에 이번 주 카드: 요일별 운동을 정해 두면 "2회 중 1회"처럼 주간 횟수로 보여 줌','러닝 목표(거리 · 페이스)와 웨이트 목표(무게 · 횟수)를 직접 정하기','평소 한 주 러닝 거리를 넣으면 월별 러닝 목표를 그 거리에서 계산','다가오는 중요 일정 3개와 남은 날','운동 종류에 등산 추가'],
    fix:['날짜마다 자동으로 나오던 훈련 계획을 없애고, 세부 운동은 운동 후 캡처로 채움','안 하고 지나간 계획은 달력에서 숨김 (지우지 않음, 보기로 다시 볼 수 있음)','매주 반복 계획 대신 요일별 운동 사용']},
   {v:'1.3',d:'2026.12.30',t:'러닝 캡처와 운동 후 기록',
    add:['러닝 상세 항목(선택): 최대 심박 · 케이던스 · 총 상승 · 낮은 강도 비율 · 랩 페이스','가민의 개요 · 통계 · 랩 · 차트 화면을 함께 올리면 자동으로 채움','수업 캡처에서 읽은 운동 내용을 화면에서 바로 확인하고 고치기'],
@@ -1067,7 +1073,7 @@ try{ var h0=(location.hash||'').slice(1); if(['today','plan','wod','ana','est','
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 var toastT=null;
-function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ t.hidden=true; },2400); }
+function toast(msg,ms){ var t=document.getElementById('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ t.hidden=true; },ms||2400); }
 
 /* ---------- stats ---------- */
 function streak(){
@@ -1360,7 +1366,7 @@ function renderTimer(){
   var h='';
   if(!tm){
     var gi=goalInfo();
-    h+='<div class="card"><h2>시뮬레이션</h2><div class="muted">구간이 끝날 때마다 큰 버튼을 누르면 목표 대비 기록과 예상 완주 시간이 바로 나와요. 록스존 이동 시간은 각 구간에 포함돼요.</div>';
+    h+='<div class="card"><h2>시뮬레이션</h2><div class="muted">구간이 끝날 때마다 큰 버튼을 누르면 목표 대비 기록과 예상 완주 시간이 바로 나와요. 록스존 이동 시간은 각 구간에 포함돼요. 저장하면 내 예상 기록과 순위가 다시 계산돼요.</div>';
     h+='<div class="subnav" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">'+Object.keys(MODES).map(function(m){ return '<button class="'+(m===ui.tmode?'on':'')+'" data-tmode="'+m+'">'+MODES[m].s+'</button>'; }).join('')+'</div>';
     h+='<div class="muted" style="margin-top:8px">'+MODES[ui.tmode].d+'</div>';
     if(ui.tmode==='short'){
@@ -2425,6 +2431,7 @@ function goalVsMeHtml(){
   var h='<div class="card"><h2>목표 vs 예상 순위</h2>';
   h+='<div class="kpis"><div class="kpi"><div class="l">목표 (상위 '+g.pct+'%)</div><div class="v">'+fmtT(T)+'</div></div><button class="kpi kbtn" style="background:var(--hot-soft)" data-tab-go="est"><div class="l">(현) 내 예상 수준 ›</div><div class="v">'+fmtT(mc.total)+'</div></button><div class="kpi"><div class="l">'+esc(agName.replace('-','~'))+' 예상 순위</div><div class="v">상위 '+myPct+'%</div></div><div class="kpi"><div class="l">전체 예상 순위</div><div class="v">상위 '+allPct+'%</div></div></div>';
   h+='<div class="muted" style="margin:8px 0 2px">'+esc(agName)+' '+A.n+'명 중 약 '+Math.min(rank,A.n)+'위 · 전체 '+G.ags.ALL.n+'명 기준 상위 '+allPct+'%'+(g.type==='doubles'?' · 내 예상은 싱글 기준이에요':'')+'</div>';
+  h+=estHistHtml(3);
   var marks=[{t:T,l:'목표 '+fmtT(T),c:'var(--ok)'},{t:mc.total,l:'나 · 상위 '+myPct+'%',c:'var(--hot)',dash:'4 3'}];
   h+=histSvg(A.t,marks,g.ag!=='ALL'?Object.assign(G.ags.ALL.t.slice(),{label:agName}):null,'hchart-home');
   if(o){
@@ -2436,7 +2443,7 @@ function goalVsMeHtml(){
     var det=[['러닝',o.run,mc.run],['스키에르그',o.ski,mc.ski],['슬레드 푸시',o.push,mc.push],['슬레드 풀',o.pull,mc.pull],['버피 브로드 점프',o.bbj,mc.bbj],['로잉',o.row,mc.row],['파머스 캐리',o.farm,mc.farm],['샌드백 런지',o.lunge,mc.lunge],['월볼',o.wb,mc.wb],['록스존',o.rox,mc.rox]].map(function(r){ return [r[0],r[2]-r[1]]; }).sort(function(a,b){ return b[1]-a[1]; });
     var big=det.filter(function(d){ return d[1]>10; }).slice(0,3), ok=det.filter(function(d){ return d[1]<=0; }).map(function(d){ return d[0]; });
     h+='<div class="note '+(gap<=0?'ok':'')+'" style="margin-top:10px">'+(gap<=0?'지금 예상으로 목표 안이에요 (여유 '+fmtT(-gap)+').':'목표까지 <b>'+fmtT(gap)+'</b> 줄여야 해요.')+(big.length?'<br>가장 큰 차이: <b>'+big.map(function(d){ return d[0]+' '+fmtT(d[1]); }).join(' · ')+'</b>':'')+(ok.length?'<br>이미 목표 이상: '+ok.join(' · '):'')+'</div>';
-    h+='<div class="row" style="margin-top:8px"><span class="muted">내 예상은 측정 기록이 있으면 측정값, 없으면 추정값이에요.</span><span class="sp"></span><button class="btn sm" data-tab-go="ana">분석에서 자세히 ›</button></div>';
+    h+='<div class="row" style="margin-top:8px"><span class="muted">내 예상은 측정 · 시뮬 기록이 있으면 그 값, 없으면 추정값이에요.</span><span class="sp"></span><button class="btn sm" data-tab-go="ana">분석에서 자세히 ›</button></div>';
   }
   return h+'</div>';
 }
@@ -3029,13 +3036,13 @@ function gyRecentHtml(){
 }
 function gySavedHtml(){
   var e=evById(ui.gySaved); if(!e) return ''; var ef=evEffect(e), a=ST9.map(function(x){ return [x[1],ef[x[0]]]; }).filter(function(x){ return x[1]>.05; }).sort(function(x,y){ return y[1]-x[1]; }).slice(0,5);
-  return '<div class="card"><div class="row"><h2 style="margin:0">✅ 저장했어요</h2><span class="sp"></span><button class="btn sm" data-g="open" data-gi="'+e.id+'">고치기</button></div><div style="margin-top:8px"><b>'+esc(e.title)+'</b><br>'+esc(cardSummary(e))+'</div>'+(a.length?'<div class="muted" style="margin:10px 0 4px">도움 된 하이록스 종목</div><div class="mchips">'+a.map(function(x){ return '<span class="mchip">'+x[0]+' +'+x[1].toFixed(1)+'</span>'; }).join('')+'</div>':'')+'</div>';
+  return '<div class="card"><div class="row"><h2 style="margin:0">✅ 저장했어요</h2><span class="sp"></span><button class="btn sm" data-g="open" data-gi="'+e.id+'">고치기</button></div><div style="margin-top:8px"><b>'+esc(e.title)+'</b><br>'+esc(cardSummary(e))+'</div>'+(ui.gyEst&&ui.gyEst.id===e.id?'<div class="note info" style="margin-top:10px">'+estBoxHtml(ui.gyEst)+'</div>':'')+(a.length?'<div class="muted" style="margin:10px 0 4px">도움 된 하이록스 종목</div><div class="mchips">'+a.map(function(x){ return '<span class="mchip">'+x[0]+' +'+x[1].toFixed(1)+'</span>'; }).join('')+'</div>':'')+'</div>';
 }
 function gySave(){
   var f=ui.gy; readGy(); if(!/^\d{4}-\d{2}-\d{2}$/.test(f.d||'')||keyDn(f.d)>TODAY){ toast('날짜를 확인해 주세요'); return; }
   if(!f.parts.some(function(q){ return q.on; })){ toast('한 운동을 하나는 남겨 주세요'); return; }
   var bad=f.parts.filter(function(q){ return q.on&&q.fmt==='time'&&String(q.score||'').trim()&&!parseT(q.score); })[0]; if(bad){ toast('시간은 1842 또는 18:42로 적어 주세요'); return; }
-  var tag=/strength/i.test(f.cls.c)?'sc':'hyrox', on=f.parts.filter(function(q){ return q.on; }), main=on[on.length-1], sc=on.map(gyScoreText).filter(Boolean);
+  var EB=estSnap(), tag=/strength/i.test(f.cls.c)?'sc':'hyrox', on=f.parts.filter(function(q){ return q.on; }), main=on[on.length-1], sc=on.map(gyScoreText).filter(Boolean);
   var card={rpe:+f.rpe||8,dur:Math.max(1,Math.round(+f.dur||gyDur(f))),text:splitLv(main.x).body.join('\n'),cid:f.cls.id,cname:f.cls.c,mach:f.mach,parts:f.parts.map(function(q){ var o={p:q.p,t:q.t,x:q.x,lv:q.lv,w:String(q.w||'').trim(),fmt:q.fmt,score:String(q.score||'').trim()}; if(!q.on) o.on=false; return o; }),rows:gyRows(f)};
   if(sc.length) card.score=sc[sc.length-1]; if(f.team) card.team=true; if(f.durSet) card.durSet=true; if(f.cap) card.cap=f.cap; if(f.note) card.note=f.note; if(f.photos.length) card.photos=f.photos.slice();
   var ex=[]; on.forEach(function(q){ var m=q.x.match(/["'“”‘’]([A-Za-z ]+?)\s*(\d+)RM/), k=parseFloat(q.score); if(m&&q.fmt==='kg'&&k>0) ex.push({n:m[1],s:[[k,+m[2]]]}); }); if(ex.length) card.ex=ex;
@@ -3045,7 +3052,7 @@ function gySave(){
   if(ev.card&&ev.card.test){ card.test=ev.card.test; if(ev.card.testId) card.testId=ev.card.testId; }
   ev.d=f.d; ev.tag=tag; ev.title=clsName(f.cls.c)+' · '+partDesc(main); ev.done=true; ev.card=card;
   store.events=isNew?store.events.concat([ev]):store.events.slice(); saveEvents();
-  ui.gd=f.d; ui.mday=f.d; ui.mon=f.d.slice(0,7); ui.gy=null; ui.gyMsg=''; ui.gySaved=ev.id; toast('기록했어요'); render(); window.scrollTo(0,0);
+  ui.gd=f.d; ui.mday=f.d; ui.mon=f.d.slice(0,7); ui.gy=null; ui.gyMsg=''; ui.gySaved=ev.id; ui.gyEst=estDone(EB,ev.title,estWhyNot(ev)); if(ui.gyEst) ui.gyEst.id=ev.id; toast('기록했어요'); render(); window.scrollTo(0,0);
 }
 function readGy(){
   var f=ui.gy; if(!f) return; var g=function(id){ return document.getElementById(id); }, e;
@@ -3258,27 +3265,127 @@ var EASY_F=0.85; // 편한 러닝 → 레이스 환산
 function getProf(){ return store.goal.prof||(store.goal.est==='owner'?OWNER_PROF:{}); }
 function e1rm(kg,reps){ kg=Number(kg); reps=Number(reps); if(!(kg>0)||!(reps>0)) return null; return kg*(1+Math.min(reps,20)/30); }
 // 운동기록 카드에서 가장 좋은 근력 · 러닝 값 찾기
-function bestFromRecords(){
+function bestFromRecords(after,old){
   var o={squat:null,dl:null,bench:null,pullup:null,run10:null,runSrc:''};
   store.events.forEach(function(e){
     if(!e.done||!e.card) return; var c=e.card;
     (c.ex||[]).forEach(function(x){ var n=String(x.n||''), k=/스플릿|불가리안|브이|런지/.test(n)?null:/스쿼트|squat/i.test(n)?'squat':/데드|루마니안|rdl|dead/i.test(n)?'dl':/벤치|체스트|bench|chest/i.test(n)?'bench':/풀업|턱걸이|pull\s*-?up|chin/i.test(n)?'pullup':null; if(!k) return;
       (x.s||[]).forEach(function(st){ if(k==='pullup'){ if(!st[0]&&st[1]>(o.pullup||0)) o.pullup=st[1]; return; } var r=e1rm(st[0],st[1]); if(r&&r>(o[k]||0)) o[k]=r; }); });
-    if(e.tag==='lsd'&&c.km>=3&&c.sec){ var t10=c.sec*Math.pow(10/c.km,1.06)*EASY_F; if(!o.run10||t10<o.run10){ o.run10=t10; o.runSrc='LSD '+c.km+'km '+fmtT(c.sec)+' ('+(+e.d.slice(5,7))+'/'+(+e.d.slice(8))+') ×0.85'; } }
+    if(e.tag==='lsd'&&c.km>=3&&c.sec&&!(after&&e.d<=after)){ var ef=old?EASY_F:runEffort(c), t10=c.sec*Math.pow(10/c.km,1.06)*ef; if(!o.run10||t10<o.run10){ o.run10=t10; o.runSrc='러닝 '+c.km+'km '+fmtT(c.sec)+' ('+(+e.d.slice(5,7))+'/'+(+e.d.slice(8))+')'+(ef<1?' ×'+ef:' 전력'); } }
   });
   return o;
 }
+/* ---------- 시뮬레이션을 대회 분량으로 환산 (v1.4) ----------
+   구간 시간에는 록스존 이동이 들어 있어 이동 몫(그룹 중간 록스존 ÷ 16)을 뺀 뒤 분량으로 나눈다.
+   단축 구간의 이동 몫도 분량만큼 줄여, 타이머의 단축 목표 시간과 같은 기준으로 본다.
+   단축은 덜 지친 상태라, 전체 분량이 줄어든 만큼 리겔 지수(0.06)로 조금 느리게 본다 (최대 10%). */
+function simSegs(e){
+  var sp=e.splits, i;
+  if(!sp||!sp.length) return null;
+  if(Array.isArray(e.q)&&e.q.length===sp.length) return sp.map(function(t,j){ return {i:e.q[j][0],a:e.q[j][1],t:t}; });
+  if(e.mode==='full'&&sp.length===16) return sp.map(function(t,j){ return {i:j,a:SEGQ[j].q,t:t}; });
+  // 예전 단축 · 임의 기록: 함께 저장된 운동기록의 구간 이름에서 분량을 되찾는다
+  var ev=store.events.filter(function(x){ return x.d===e.d&&x.card&&x.card.score===fmtT(e.s)&&String(x.card.text||'').split(' / ').length===sp.length&&MODES[e.mode]&&x.title===MODES[e.mode].n; })[0]; if(!ev) return null;
+  var out=[], nm=ev.card.text.split(' / ');
+  for(var j=0;j<nm.length;j++){ for(i=0;i<16;i++) if(nm[j].indexOf(SEGNAME[i]+' ')===0) break; if(i===16) return null; var a=parseFloat(nm[j].slice(SEGNAME[i].length+1).replace(/,/g,'')); if(!(a>0)) return null; out.push({i:i,a:a,t:sp[j]}); }
+  return out;
+}
+function simNorm(e,base){
+  var segs=simSegs(e), r=base.rox/16, all=base.run, share=0, fat, o={st:{},run:null,bad:0,full:false,total:null}, net=0, km=0, ok=0, gi;
+  STKEYS.forEach(function(k){ all+=base[k]; });
+  if(!segs){
+    if(e.k!=='full'||e.splits||!(gi=goalInfo())) return null;            // 풀 시뮬 · 대회 총시간만 있으면 비슷한 기록대의 배분으로 나눈다
+    var s=splitAt(gi.G,e.s); if(!s||e.s<2400||e.s>14400) return null; var f=(e.s-base.rox)/(e.s-s.rox);
+    STKEYS.forEach(function(k){ o.st[k]={v:s[k]*f,w:1}; }); o.run={v:s.run*f,w:1}; o.full=true; o.total=e.s; o.split=true; return o;
+  }
+  function bt(i){ return i%2?base[STKEYS[(i-1)/2]]:base.run/8; }
+  segs.forEach(function(g){ share+=bt(g.i)*Math.min(1,g.a/SEGQ[g.i].q)/all; });
+  fat=share>=.985?1:Math.min(1.1,Math.pow(share,-.06));
+  var skip=false;
+  segs.forEach(function(g){
+    var f=g.a/SEGQ[g.i].q, n=Math.max(g.t*.5,g.t-r*Math.min(1,f)), v=n/f, low=v<bt(g.i)*.4;
+    if(low||skip||v>bt(g.i)*3){ o.bad++; skip=low; return; }             // 버튼을 잘못 누른 너무 짧은 구간과 그 바로 다음 구간, 너무 긴 구간은 뺀다
+    ok++; if(g.i%2===0){ net+=n; km+=g.a; } else if(f>=.2) o.st[STKEYS[(g.i-1)/2]]={v:v*fat,w:Math.min(1,f)};
+  });
+  if(o.bad>segs.length/4||!ok) return null;
+  if(km>=1) o.run={v:net/km*8*fat,w:Math.min(1,km/8)};
+  o.full=segs.length===16&&!o.bad&&segs.every(function(g){ return g.a>=SEGQ[g.i].q*.985; });
+  if(o.full) o.run.v+=e.s-segs.reduce(function(x,g){ return x+g.t; },0);  // 반올림 차이를 없애 총시간과 같게
+  if(o.run&&STKEYS.every(function(k){ return o.st[k]; })){ o.total=o.run.v+base.rox; STKEYS.forEach(function(k){ o.total+=o.st[k].v; }); }
+  return o;
+}
+function simName(e){ return e.k==='full'&&!e.splits?'풀 시뮬 · 대회':MODES[e.mode]?MODES[e.mode].n:'시뮬레이션'; }
+// 가장 최근 풀 시뮬부터 시작해, 그 뒤 단축 · 임의 시뮬을 분량과 최근 정도만큼 섞는다
+function simModel(base){
+  var L=[]; store.tests.forEach(function(e,ix){ if(e.k!=='full'&&e.k!=='half') return; var n=simNorm(e,base); if(n) L.push({e:e,n:n,ix:ix}); });
+  if(!L.length) return null;
+  L.sort(function(a,b){ return a.e.d<b.e.d?-1:a.e.d>b.e.d?1:a.ix-b.ix; });
+  for(var i=L.length-1;i>0;i--) if(L[i].n.full) break; L=L.slice(i);
+  var o={}, last=keyDn(L[L.length-1].e.d);
+  ['run'].concat(STKEYS).forEach(function(k){
+    var s=0, w=0, d='', c=0, full=false; L.forEach(function(x){ var v=k==='run'?x.n.run:x.n.st[k]; if(!v) return; var ww=v.w*Math.pow(.5,(last-keyDn(x.e.d))/28); s+=v.v*ww; w+=ww; d=x.e.d; c++; full=x.n.full; });
+    if(w) o[k]={v:s/w,d:d,why:(c>1?'최근 시뮬 '+c+'번을 섞은 값':full?'풀 시뮬 구간 기록':'시뮬 기록을 대회 분량으로 환산')+' ('+mdK(d)+')'+' · 록스존 이동 제외'};
+  });
+  return o;
+}
+// 러닝 한 번이 얼마나 전력이었는지: 힘든 정도와 평균 심박(나이대로 추정한 최대심박 기준)으로 보고, 편하게 뛴 만큼만 빠르게 환산
+function runEffort(c){
+  var a=/^(\d+)-(\d+)/.exec(store.goal.ag||''), mx=a?208-.7*((+a[1]+ +a[2])/2):180, h=c.hr?c.hr/mx:0, r=Number(c.rpe)||0;
+  return r>=9||h>=.88?1:r>=8||h>=.8?.92:EASY_F;
+}
+
+/* ---------- 예상 기록 변동: 저장 전후를 비교해 알려 준다 ---------- */
+var ESTN={run:'러닝',ski:'스키에르그',push:'슬레드 푸시',pull:'슬레드 풀',bbj:'버피 브로드 점프',row:'로잉',farm:'파머스 캐리',lunge:'샌드백 런지',wb:'월볼',rox:'록스존 이동'};
+function estSnap(old){
+  try{ var gi=goalInfo(), m=estModel(old), o={t:Math.round(m.total),v:{}}; Object.keys(ESTN).forEach(function(k){ o.v[k]=m[k]; });
+    if(gi){ o.p=pctRank(gi.A.t,m.total); o.n=gi.A.n; o.r=Math.min(gi.A.n,gi.A.t.filter(function(t){ return t<=m.total; }).length+1); o.g=gi.g.ag==='ALL'?'전체':gi.g.ag.replace('-','~')+(/^\d/.test(gi.g.ag)?'세':''); } return o; }catch(e){ return null; }
+}
+// 바뀌었으면 기록에 남기고 비교 결과를 돌려준다
+function estDone(b,name,no){
+  var a=estSnap(); if(!a||!b) return null; var D=a.t-b.t, top=Object.keys(ESTN).map(function(k){ return [k,Math.round(a.v[k]-b.v[k])]; }).filter(function(x){ return x[1]; }).sort(function(x,y){ return Math.abs(y[1])-Math.abs(x[1]); });
+  var o={type:'est',name:name,a:a,b:b,D:D,top:top,no:no||''};
+  if(D){ store.goal.eh=(store.goal.eh||[]).concat([{d:key(TODAY),n:name,a:b.t,b:a.t,p:b.p,q:a.p}]).slice(-30); saveGoal(); }
+  return o;
+}
+function estTell(o,always){ if(!o) return; if(o.D||always){ ui.sheet=o; renderSheet(); } else toast('저장했어요 · 예상 '+fmtT(o.a.t)+' 그대로예요. '+o.no,6000); }
+function dT(d){ return d<0?'−'+fmtT(-d):'+'+fmtT(d); }
+function estBoxHtml(o){
+  var a=o.a,b=o.b,h='<div class="estx">'+(o.id?'':'<div class="muted">'+esc(o.name)+'</div>');
+  if(!o.D) return h+'<div class="estt num">'+fmtT(a.t)+'</div><b>예상 기록은 그대로예요</b>'+(o.no?'<div class="muted" style="margin-top:4px">'+esc(o.no)+'</div>':'')+'</div>';
+  h+='<div class="estt num"><s>'+fmtT(b.t)+'</s> → '+fmtT(a.t)+'</div><div class="estd '+(o.D<0?'good':'bad')+'">'+(o.D<0?fmtT(-o.D)+' 빨라졌어요':fmtT(o.D)+' 느려졌어요')+'</div>';
+  if(a.p) h+='<div class="estr"><span>예상 순위 ('+esc(a.g)+')</span><b class="num">'+(a.r!==b.r?b.r+'위 → ':'')+a.r+'위 / '+a.n+'명</b><span></span><b class="num">상위 '+(a.p!==b.p?b.p+'% → ':'')+a.p+'%</b></div>';
+  h+='<div class="estw">'+o.top.slice(0,4).map(function(x){ return '<span>'+ESTN[x[0]]+' <b class="num '+(x[1]<0?'good':'bad')+'">'+dT(x[1])+'</b></span>'; }).join('')+(o.top.length>4?'<span class="muted">외 '+(o.top.length-4)+'개</span>':'')+'</div>';
+  return h+(o.info?'<div class="muted" style="margin-top:8px">'+esc(o.info)+'</div>':'')+'</div>';
+}
+function estHistHtml(n){
+  var l=(store.goal.eh||[]).slice(-n).reverse(); if(!l.length) return '';
+  return '<div class="esth"><div class="gyl" style="margin:12px 0 2px">최근 예상 변동</div>'+l.map(function(x){ var D=x.b-x.a; return '<div><span class="num muted">'+mdK(x.d)+'</span><span>'+esc(x.n)+'</span><b class="num '+(D<0?'good':'bad')+'">'+dT(D)+'</b><em class="num">'+fmtT(x.b)+(x.q&&x.p!==x.q?' · 상위 '+x.p+'→'+x.q+'%':'')+'</em></div>'; }).join('')+'</div>';
+}
+// 예상에 반영되지 않았을 때 이유 한 줄
+function estWhyNot(ev){
+  var c=ev.card||{}, t=ev.tag;
+  if(c.test) return '전에 잰 기록이 더 좋거나, 더 최근 기록을 쓰고 있어요.';
+  if(t==='interval') return '인터벌은 쉬는 시간이 섞여 있어 반영하지 않아요.';
+  if(t==='lsd'){ if(!(c.km>=3)||!c.sec) return '거리와 시간이 있는 3km 이상 러닝만 반영해요.'; return '10km로 환산하면 '+fmtT(c.sec*Math.pow(10/c.km,1.06)*runEffort(c))+'이라 지금 기준보다 빠르지 않아요.'; }
+  if(t==='hike') return '등산은 대회 종목 시간으로 바꿀 근거가 없어요.';
+  if(c.ex&&c.ex.length) return '스쿼트 · 데드리프트 · 풀업이 지금 값보다 좋아지면 반영해요.';
+  if(t==='hyrox'||t==='sc') return '여러 운동을 섞은 수업이라 종목별 시간을 알 수 없어요.';
+  return '예상에 쓸 수 있는 기록이 없어요.';
+}
 var CL=function(x){ return Math.max(.8,Math.min(1.25,x)); };
-function estModel(){
-  var gi=goalInfo(), m=gi?splitAt(gi.G,quant(gi.A.t,.5)):null, P=getProf(), R=bestFromRecords(), bw=bodyKg();
+function estBase(){ var gi=goalInfo(), m=gi?splitAt(gi.G,quant(gi.A.t,.5)):null; return m||{run:2700,ski:280,push:195,pull:315,bbj:315,row:290,farm:125,lunge:310,wb:410,rox:420}; }
+function estModel(old){
+  var gi=goalInfo(), m=gi?splitAt(gi.G,quant(gi.A.t,.5)):null, P=getProf(), R=bestFromRecords(null,old), bw=bodyKg();
   var fallback={run:2700,ski:280,push:195,pull:315,bbj:315,row:290,farm:125,lunge:310,wb:410,rox:420};
-  var base=m||fallback, why={}, src={};
+  var base=m||fallback, why={}, src={}, S=old?null:simModel(base);
   // 러닝
-  var z=est10k(), run, rsrc;
-  if(z.src.indexOf('기본값')!==0){ run=(z.s/10+35)*8; rsrc='측정'; why.run='10km 기준 '+fmtT(z.s)+' ('+z.src+') → km당 +35초 × 8'; }
+  var z=est10k(), run, rsrc, rd=null;
+  if(S&&S.run&&(!z.d||S.run.d>=z.d)){ run=S.run.v; rsrc='시뮬'; rd=S.run.d; why.run=S.run.why; }
+  else if(z.src.indexOf('기본값')!==0){ run=(z.s/10+35)*8; rsrc='측정'; rd=z.d; why.run='10km 기준 '+fmtT(z.s)+' ('+z.src+') → km당 +35초 × 8'; }
   else { var pr=P.run&&P.run.km>=3&&P.run.sec?P.run.sec*Math.pow(10/P.run.km,1.06)*(P.run.race===false?EASY_F:1):null, t10=R.run10&&(!pr||R.run10<pr)?R.run10:pr;
     if(t10){ run=(t10/10+35)*8; rsrc='추정'; why.run=(t10===R.run10?R.runSrc:(P.run.race===false?'최근 러닝 ':'전력 러닝 ')+P.run.km+'km '+fmtT(P.run.sec)+(P.run.race===false?' ×0.85':''))+' → 10km '+fmtT(t10)+' 환산 → +35초/km'; }
     else { run=base.run; rsrc='추정'; why.run='러닝 기록 없음 → 같은 그룹 중간 기록'; } }
+  if(rd&&!old){ var R2=bestFromRecords(rd), r2=R2.run10?(R2.run10/10+35)*8:null; if(r2&&r2<run){ run=(run+r2)/2; why.run+=' · 그 뒤 '+R2.runSrc+'이 더 빨라 절반만 반영'; } }
   src.run=rsrc;
   // 보정 인자
   var rc=run/base.run;
@@ -3296,8 +3403,9 @@ function estModel(){
     wb:[CL(f(relSq,1.4,.2)*Math.pow(rc,.4)),(sq?'스쿼트 '+relSq.toFixed(2)+'×체중':'스쿼트 기록 없음')+' · 심폐']
   };
   var o={run:run,src:src,why:why}, k;
-  for(k in F){ var b=best(k); if(b){ o[k]=b.s; src[k]='측정'; why[k]='측정 '+fmtT(b.s)+' ('+b.d.slice(5).replace('-','/')+')'; } else { o[k]=base[k]*F[k][0]; src[k]='추정'; why[k]=(m?'그룹 중간 '+fmtT(base[k]):'기본값')+' × '+F[k][0].toFixed(2)+' · '+F[k][1]; } }
+  for(k in F){ var b=best(k), sm=S&&S[k]; if(sm&&(!b||sm.d>=b.d)){ o[k]=sm.v; src[k]='시뮬'; why[k]=sm.why; } else if(b){ o[k]=b.s; src[k]='측정'; why[k]='측정 '+fmtT(b.s)+' ('+b.d.slice(5).replace('-','/')+')'; } else { o[k]=base[k]*F[k][0]; src[k]='추정'; why[k]=(m?'그룹 중간 '+fmtT(base[k]):'기본값')+' × '+F[k][0].toFixed(2)+' · '+F[k][1]; } }
   o.rox=base.rox*CL(Math.pow(rc,.5)); src.rox='추정'; why.rox=(m?'그룹 중간 '+fmtT(base.rox):'기본값')+' × 심폐 보정 '+CL(Math.pow(rc,.5)).toFixed(2);
+  if(rsrc==='시뮬'){ o.rox=base.rox; why.rox=m?'그룹 중간 '+fmtT(base.rox)+' (시뮬 구간에서 뺀 이동 시간)':'기본값'; }
   o.stations=0; ['ski','push','pull','bbj','row','farm','lunge','wb'].forEach(function(x){ o.stations+=o[x]; });
   o.total=o.run+o.stations+o.rox;
   return o;
@@ -3307,8 +3415,8 @@ ui.estMsg='';
 function renderEst(){
   var gi=goalInfo(), mc=estModel(), P=getProf(), R=bestFromRecords(), myPct=gi?pctRank(gi.A.t,mc.total):null;
   var rows=[['러닝 8km','run'],['스키에르그','ski'],['슬레드 푸시','push'],['슬레드 풀','pull'],['버피 점프','bbj'],['로잉','row'],['파머스','farm'],['샌드백 런지','lunge'],['월볼','wb'],['록스존','rox']];
-  var h='<div class="card"><div class="row"><h2 style="margin:0">(현) 내 예상 수준</h2><span class="sp"></span><b class="num" style="font-size:22px;color:var(--accent)">'+fmtT(mc.total)+'</b></div>'+(myPct?'<div class="muted" style="margin:2px 0 10px">'+esc(goalLabelShort().split('·').slice(0,4).join('·'))+'에서 상위 '+myPct+'%</div>':'');
-  h+='<div class="whylist">'+rows.map(function(r){ var k=r[1]; return '<div class="why"><div class="wt"><b>'+r[0]+'</b><span class="badge '+(mc.src[k]==='측정'?'ok':'')+'">'+(mc.src[k]||'추정')+'</span></div><div class="wyd">'+esc(mc.why[k]||'')+'</div><div class="wtm"><span>'+(mc.src[k]==='측정'?'측정 시간':'추정 시간')+'</span><span class="num">'+fmtT(mc[k])+'</span></div></div>'; }).join('')+'</div></div>';
+  var h='<div class="card"><div class="row"><h2 style="margin:0">(현) 내 예상 수준</h2><span class="sp"></span><b class="num" style="font-size:22px;color:var(--accent)">'+fmtT(mc.total)+'</b></div>'+(myPct?'<div class="muted" style="margin:2px 0 10px">'+esc(goalLabelShort().split('·').slice(0,4).join('·'))+'에서 상위 '+myPct+'%</div>':'')+estHistHtml(8);
+  h+='<div class="whylist">'+rows.map(function(r){ var k=r[1]; return '<div class="why"><div class="wt"><b>'+r[0]+'</b><span class="badge '+(mc.src[k]==='측정'||mc.src[k]==='시뮬'?'ok':'')+'">'+(mc.src[k]||'추정')+'</span></div><div class="wyd">'+esc(mc.why[k]||'')+'</div><div class="wtm"><span>'+(mc.src[k]==='측정'?'측정 시간':mc.src[k]==='시뮬'?'시뮬 환산':'추정 시간')+'</span><span class="num">'+fmtT(mc[k])+'</span></div></div>'; }).join('')+'</div></div>';
   // 입력
   var sqv=P.squat||{}, dlv=P.dl||{}, bnv=P.bench||{}, rnv=P.run||{};
   h+='<div class="card"><h2>내 데이터</h2>';
@@ -3357,7 +3465,7 @@ function planDates(p){
 }
 function sheetHtml(){
   var s=ui.sheet; if(!s) return '';
-  var h='<div class="sheet-bg" data-act="shclose"></div><div class="sheet" role="dialog" aria-modal="true"><div class="sh-h"><b>'+(s.type==='rec'?'+ 기록':s.type==='plan'?'+ 계획':'LV 산정 근거')+'</b><button class="btn sm ghost" data-act="shclose" aria-label="닫기">✕</button></div><div class="sh-b">';
+  var h='<div class="sheet-bg" data-act="shclose"></div><div class="sheet" role="dialog" aria-modal="true"><div class="sh-h"><b>'+(s.type==='rec'?'+ 기록':s.type==='plan'?'+ 계획':s.type==='est'?'예상 기록':'LV 산정 근거')+'</b><button class="btn sm ghost" data-act="shclose" aria-label="닫기">✕</button></div><div class="sh-b">';
   if(s.type==='rec'||s.type==='plan'){
     h+='<div class="tagf">'+TAGS.map(function(t){ return '<button class="tagbtn'+(s.tag===t[0]?' on':'')+'" style="--tc:var(--t-'+t[0]+')" data-shtag="'+t[0]+'"><i>'+TAGG[t[0]][0]+'</i>'+t[1]+'</button>'; }).join('')+'</div>';
     h+='<label class="f" style="margin-top:8px">제목<input type="text" id="sh-title" value="'+esc(s.title||'')+'" placeholder="'+TAGN[s.tag]+'"></label>';
@@ -3380,6 +3488,7 @@ function sheetHtml(){
     h+='<div class="note info" style="margin-top:10px">총 <b>'+ds.length+'개</b>'+(ds.length?' · 첫 일정 '+(+ds[0].slice(5,7))+'/'+(+ds[0].slice(8))+(ds.length>1?' · 마지막 '+(+ds[ds.length-1].slice(5,7))+'/'+(+ds[ds.length-1].slice(8)):''):'')+'</div>';
     h+='<button class="btn pri big" data-act="shplansave"'+(ds.length?'':' disabled')+'>계획 추가</button>';
   }
+  if(s.type==='est') h+=estBoxHtml(s)+'<div class="row" style="margin-top:16px;flex-wrap:nowrap"><button class="btn" style="flex:1" data-act="shtoest">근거 보기 ›</button><button class="btn pri" style="flex:1" data-act="shclose">확인</button></div>';
   if(s.type==='lv'){
     var S=statLevels(), mc=S.mc, o=S.o, avg=Math.round(ST9.reduce(function(a,x){ return a+S.lv[x[0]]; },0)/9);
     h+='<p style="margin:0 0 8px"><b>LV '+avg+'</b> = 9개 스탯의 평균이에요.<br>스탯 = 100 × (목표 구간 시간 ÷ 내 예상 구간 시간). <b>100이면 목표 수준</b>, 넘으면 목표보다 빨라요.</p>';
@@ -3452,8 +3561,8 @@ document.addEventListener('click',function(e){
   if(ds.medit){ var me=evById(ds.medit); if(me){ ui.evf={id:me.id,d:me.d,tag:me.tag,title:me.title,time:me.time,place:me.place,memo:me.memo}; ui.evc=null; render(); } return; }
   if(ds.mdel){
     if(ui.delArm!=='m'+ds.mdel){ ui.delArm='m'+ds.mdel; render(); return; }
-    var md0=evById(ds.mdel); if(md0&&md0.card){ if(md0.card.testId){ store.tests=store.tests.filter(function(t){ return t.id!==md0.card.testId; }); saveTests(); } (md0.card.photos||[]).forEach(photoDel); }
-    store.events=store.events.filter(function(x){ return x.id!==ds.mdel; }); ui.delArm=null; ui.mopen=null; saveEvents(); toast('일정을 지웠어요'); render(); return;
+    var EB=estSnap(), md0=evById(ds.mdel); if(md0&&md0.card){ if(md0.card.testId){ store.tests=store.tests.filter(function(t){ return t.id!==md0.card.testId; }); saveTests(); } (md0.card.photos||[]).forEach(photoDel); }
+    store.events=store.events.filter(function(x){ return x.id!==ds.mdel; }); ui.delArm=null; ui.mopen=null; saveEvents(); render(); var eo=estDone(EB,'기록 삭제'+(md0?' · '+(md0.title||TAGN[md0.tag]):'')); if(eo&&eo.D) estTell(eo); else toast('일정을 지웠어요'); return;
   }
   if(ds.mcard){ var mcx=evById(ds.mcard); if(mcx&&mcx.card&&mcx.card.parts){ gyOpen(ds.mcard); return; } openCard(ds.mcard); render(); return; }
   if(ds.mcxdel!=null){ readCardForm(); ui.evc.ex.splice(+ds.mcxdel,1); render(); return; }
@@ -3506,7 +3615,7 @@ document.addEventListener('click',function(e){
   if(ds.hist){ ui.histOpen=ui.histOpen===ds.hist?null:ds.hist; ui.delArm=null; render(); return; }
   if(ds.del){
     if(ui.delArm!==ds.del){ ui.delArm=ds.del; render(); return; }
-    store.tests=store.tests.filter(function(x){ return x.id!==ds.del; }); ui.delArm=null; saveTests(); toast('기록을 지웠어요'); render(); return;
+    var EB=estSnap(), dx=store.tests.filter(function(x){ return x.id===ds.del; })[0]; store.tests=store.tests.filter(function(x){ return x.id!==ds.del; }); ui.delArm=null; saveTests(); render(); var eo=estDone(EB,'기록 삭제'+(dx?' · '+testMeta(dx.k).n:'')); if(eo&&eo.D) estTell(eo); else toast('기록을 지웠어요'); return;
   }
   if(ds.delbw){
     if(ui.delArm!=='bw'+ds.delbw){ ui.delArm='bw'+ds.delbw; render(); return; }
@@ -3528,12 +3637,14 @@ document.addEventListener('click',function(e){
   if(a==='treset'){ if(!ui.resetArm){ ui.resetArm=true; render(); return; } tm=null; ui.resetArm=false; saveTimer(); wakeOff(); render(); return; }
   if(a==='tsave'){
     if(!tm||!tm.end||tm.saved) return;
-    var sp=[], prev=0; tm.splits.forEach(function(ms){ sp.push(Math.round((ms-prev)/1000)); prev=ms; });
+    var EB=estSnap(), sp=[], prev=0; tm.splits.forEach(function(ms){ sp.push(Math.round((ms-prev)/1000)); prev=ms; });
     var tot=Math.round((tm.end-tm.start)/1000);
-    store.tests=store.tests.concat([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:(tm.mode==='full'||(tm.segs&&tm.segs.length===16&&tm.mode!=='short'))?'full':'half',d:key(TODAY),s:tot,splits:sp,mode:tm.mode}]);
+    store.tests=store.tests.concat([Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:(tm.mode==='full'||(tm.segs&&tm.segs.length===16&&tm.mode!=='short'&&tm.segs.every(function(x){ return !x.a||x.a>=SEGQ[x.i].q; })))?'full':'half',d:key(TODAY),s:tot,splits:sp,mode:tm.mode},(tm.segs&&tm.segs.every(function(x){ return x.a; })?{q:tm.segs.map(function(x){ return [x.i,Math.round(x.a*1000)/1000]; })}:null))]);
     saveTests();
     store.events=store.events.concat([{id:newId(),d:key(TODAY),tag:'hyrox',title:MODES[tm.mode].n,time:'',place:'',memo:'',done:true,card:{text:(tm.segs||[]).map(function(x){ return x.n; }).join(' / '),score:fmtT(tot),dur:Math.round(tot/6)/10,rpe:8}}]); saveEvents();
-    tm.saved=true; saveTimer(); toast('운동기록에 저장했어요 · '+fmtT(tot)); render(); return;
+    tm.saved=true; saveTimer(); render();
+    var sT=store.tests[store.tests.length-1], sN=simNorm(sT,estBase()), eo=estDone(EB,simName(sT)+' '+fmtT(tot),sN?'':'구간 시간이 대회 종목으로 보기에 너무 짧거나 길어 반영하지 않았어요.');
+    if(eo){ eo.info=!sN?'':sN.full?'풀 시뮬이라 구간 기록을 그대로 썼어요.':sN.total?'대회 분량으로 환산한 시간은 '+fmtT(sN.total)+'예요.':'잰 구간만 대회 분량으로 환산해 반영했어요.'; if(sN&&sN.bad) eo.info+=' 시간이 이상한 구간 '+sN.bad+'개는 뺐어요.'; } estTell(eo,true); return;
   }
   if(a==='obdone'){
     var t10=parseT((document.getElementById('ob-10k')||{}).value), kgv=parseFloat((document.getElementById('ob-kg')||{}).value);
@@ -3556,11 +3667,11 @@ document.addEventListener('click',function(e){
   }
   if(a==='estsave'){
     var gv=function(id){ var el=document.getElementById(id); return el?el.value:''; }, num=function(id){ var v=parseFloat(gv(id)); return v>0?v:null; };
-    var P2={height:num('es-ht'),pullup:num('es-pu')}, rs=parseT(gv('es-rsec')), rk=num('es-rkm');
+    var EB=estSnap(), P2={height:num('es-ht'),pullup:num('es-pu')}, rs=parseT(gv('es-rsec')), rk=num('es-rkm');
     ['squat','dl','bench'].forEach(function(k){ var kg=num('es-'+k+'-kg'), r=num('es-'+k+'-r'); if(kg&&r) P2[k]={kg:kg,reps:r}; });
     if(rk&&rs) P2.run={km:rk,sec:rs,race:true};
     var bw2=num('es-bw'); if(bw2&&bw2>30&&bw2<200) store.goal.kg=Math.round(bw2*10)/10;
-    store.goal.prof=P2; saveGoal(); toast('저장했어요. 예상 기록을 다시 계산했어요'); render(); return;
+    store.goal.prof=P2; saveGoal(); render(); estTell(estDone(EB,'내 데이터 수정','넣은 값으로 다시 계산해도 같은 시간이에요.')); return;
   }
   if(a==='mprev'||a==='mnext'){ ui.mon=monAdd(ui.mon,a==='mprev'?-1:1); ui.evf=null; ui.evc=null; render(); return; }
   if(a==='madd'){ ui.evf={id:null,d:ui.mday,tag:'weight',title:'',time:'',place:'',memo:''}; ui.evc=null; ui.mopen=null; render(); return; }
@@ -3576,10 +3687,10 @@ document.addEventListener('click',function(e){
   if(a==='mcexadd'){ readCardForm(); ui.evc.ex.push({n:'',st:''}); render(); return; }
   if(a==='mccancel'){ ui.evc=null; ui.evcMsg=''; render(); return; }
   if(a==='mcsave'){
-    readCardForm(); var ce=evById(ui.evc.id); if(!ce) return; var card=cardFromForm(ui.evc);
+    readCardForm(); var ce=evById(ui.evc.id); if(!ce) return; var EB=estSnap(), card=cardFromForm(ui.evc);
     if(ce.card&&ce.card.testId){ store.tests=store.tests.filter(function(t){ return t.id!==ce.card.testId; }); }
     if(card.test){ var tid=newId(), tmm=testMeta(card.test.k); store.tests=store.tests.concat([{id:tid,k:card.test.k,d:ce.d,s:card.test.s,raw:tmm.q?{mode:'std',qa:tmm.q,ta:card.test.s}:null}]); card.testId=tid; }
-    saveTests(); ce.card=card; ce.done=true; store.events=store.events.slice(); saveEvents(); ui.evc=null; ui.evcMsg=''; toast('기록 카드를 저장했어요'); render(); return;
+    saveTests(); ce.card=card; ce.done=true; store.events=store.events.slice(); saveEvents(); ui.evc=null; ui.evcMsg=''; render(); estTell(estDone(EB,ce.title||TAGN[ce.tag],estWhyNot(ce))); return;
   }
   if(a==='edprev'||a==='ednext'){ ui.edDay=key(keyDn(ui.edDay)+(a==='edprev'?-1:1)); render(); return; }
   if(a==='newsok'){ try{ localStorage.setItem(SEEN_K,CHANGES[0].v); }catch(err){} var nw=document.getElementById('news'); if(nw){ nw.classList.add('out'); setTimeout(function(){ nw.remove(); },250); } return; }
@@ -3672,12 +3783,11 @@ document.addEventListener('click',function(e){
       if(!(qv>0)){ toast('해낸 분량을 숫자로 넣어 주세요'); return; }
       raw={mode:'amt',qa:qv,ta:tv}; tv=toStd(tmeta,qv,tv);
     } else if(tmeta.q) raw={mode:'std',qa:tmeta.q,ta:tv};
-    var pb=best(kk);
+    var pb=best(kk), EB=estSnap();
     store.tests=store.tests.concat([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:kk,d:dv,s:tv,raw:raw}]);
     ui.histOpen=kk;
     ui.logKey=kk; saveTests();
-    toast(pb&&tv<pb.s?'최고 기록 갱신! '+fmtT(tv):'저장했어요 · '+fmtT(tv));
-    render(); return;
+    render(); estTell(estDone(EB,(pb&&tv<pb.s?'최고 기록 갱신! ':'')+tmeta.n+' '+fmtT(tv),kk==='half'?'구간별 기록이 없으면 대회 분량으로 환산할 수 없어요. 시뮬레이션 타이머로 재면 반영돼요.':'전에 잰 기록이 더 좋거나, 더 최근 기록을 쓰고 있어요.'),true); return;
   }
   if(a==='addbw'){
     var v=parseFloat(document.getElementById('bw').value);
@@ -3766,6 +3876,7 @@ seedEvents();
 fixRaceEvent();
 try{ if(/[?&]demo=(1|owner)/.test(location.search)) store.goal.set=true; if(/[?&]demo=owner/.test(location.search)){ store.goal.est='owner'; store.goal.kg=78; } }catch(e){}   // 설명서 캡처용 미리보기 (저장 안 함)
 syncAnaToGoal();
+try{ if(store.goal.set&&!store.goal.eh&&!/[?&]demo=/.test(location.search)&&(store.tests.length||store.events.some(function(e){ return e.done; }))) estDone(estSnap(true),'앱 업데이트 · 저장된 기록 반영'); }catch(e){}
 loadTimer();
 render();
 initDb();
